@@ -63,7 +63,7 @@
     "react-native-simple-dialogs": "^3.0.1"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.6",
+    "@babel/core": "^7.29.16",
     "@babel/preset-typescript": "^7.28.5",
     "@babel/runtime": "^7.29.15",
     "@react-native-community/cli": "20.2.0",
