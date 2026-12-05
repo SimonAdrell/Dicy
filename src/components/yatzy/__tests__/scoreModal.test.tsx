@@ -76,3 +76,21 @@ describe('AddScoreModal — onSave', () => {
     );
   });
 });
+
+describe('AddScoreModal — Android back button', () => {
+  it('closes without saving', async () => {
+    const onExit = jest.fn();
+    const hideModal = jest.fn();
+    await render(
+      <AddScoreModal {...defaultProps} onExit={onExit} hideModal={hideModal} />,
+    );
+    await fireEvent.changeText(screen.getByTestId('scoreInput'), '5');
+
+    const modal = screen.root?.queryAll(element => element.type === 'Modal')[0];
+    expect(modal).toBeDefined();
+    await fireEvent(modal!, 'requestClose');
+
+    expect(onExit).toHaveBeenCalledWith(undefined, onesScore);
+    expect(hideModal).toHaveBeenCalledTimes(1);
+  });
+});

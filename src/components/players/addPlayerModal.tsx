@@ -1,11 +1,11 @@
-import { Text, TextInput, useColorScheme, View } from 'react-native';
+import {Text, TextInput, useColorScheme, View} from 'react-native';
 import React from 'react';
-import { AvatarCreation } from './PlayerAvatar';
+import {AvatarCreation} from './PlayerAvatar';
 import Modal from 'react-native-modal';
-import { takenImage } from '@helpers/Image/takenImage';
-import { useTranslation } from 'react-i18next';
+import {takenImage} from '@helpers/Image/takenImage';
+import {useTranslation} from 'react-i18next';
 import NextButton from '@components/shared/button';
-import { modalStyle } from '@styles/sharedStyle';
+import {modalStyle} from '@styles/sharedStyle';
 
 export type AddUserModalProps = Readonly<{
   visible: boolean;
@@ -18,11 +18,11 @@ export function AddUserModal({
   onSubmit,
   onBackdropPress,
 }: AddUserModalProps) {
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const [playerName, setPlayerName] = React.useState<string>('');
   const [playerImage, setPlayerImage] = React.useState<string>('');
   const onSavePress = () => {
-    onSubmit(playerName, playerImage);
+    onSubmit(playerName.trim(), playerImage);
     setPlayerName('');
     setPlayerImage('');
   };
@@ -31,20 +31,25 @@ export function AddUserModal({
   };
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
-  const mstyle = modalStyle(isDarkMode)
+  const mstyle = modalStyle(isDarkMode);
   return (
     <View>
       <Modal
         animationIn="slideInUp"
         style={mstyle.modal}
         isVisible={visible}
-        onBackdropPress={onBackdropPress}>
+        onBackdropPress={onBackdropPress}
+        onBackButtonPress={onBackdropPress}>
         <View style={mstyle.centeredView}>
           <View style={mstyle.modalView}>
             <Text style={mstyle.modalText}>{t('player.addPlayerHeader')}</Text>
             <View style={mstyle.modalText}>
-              <AvatarCreation onChange={onAvatarChange}></AvatarCreation>
-
+              {/* The modal content unmounts while hidden, so hand the kept
+                  picture back or the preview and what gets saved disagree. */}
+              <AvatarCreation
+                onChange={onAvatarChange}
+                source={playerImage ? {uri: playerImage} : undefined}
+              />
             </View>
             <View style={mstyle.formView}>
               <TextInput
@@ -53,10 +58,14 @@ export function AddUserModal({
                 autoFocus={true}
                 onChangeText={setPlayerName}
                 testID="App.username"
-                style={mstyle.textInput}></TextInput>
+                style={mstyle.textInput}
+              />
             </View>
             <View style={mstyle.saveView}>
-              <NextButton onPress={onSavePress} text={t('player.addNewPlayerSaveButton')}></NextButton>
+              <NextButton
+                onPress={onSavePress}
+                text={t('player.addNewPlayerSaveButton')}
+              />
             </View>
           </View>
         </View>

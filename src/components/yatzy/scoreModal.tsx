@@ -108,7 +108,7 @@ export function AddScoreModal(options: scoreModalProps) {
     setModalShown(true);
     setPlayer(getPlayer(options.playerScore?.player.playerId));
     if (options.playerScore?.score) {
-      setScoreString(options.playerScore.score.toLocaleString());
+      setScoreString(String(options.playerScore.score));
     }
     setIsRemoved(options.playerScore?.isRemoved);
     setTimeout(() => inputRef.current?.focus(), 100);
@@ -127,6 +127,7 @@ export function AddScoreModal(options: scoreModalProps) {
         style={mstyle.modal}
         isVisible={options.visible}
         onBackdropPress={() => exitModal(undefined, options.scoreToBeUpdated)}
+        onBackButtonPress={() => exitModal(undefined, options.scoreToBeUpdated)}
         onModalShow={onModalShow}
         onModalWillHide={onModalWillHide}>
         <View style={mstyle.centeredView}>

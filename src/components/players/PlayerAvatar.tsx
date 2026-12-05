@@ -38,7 +38,7 @@ export const AvatarCreation = (props: AvatarProps) => {
   };
 
   return (
-    <TouchableOpacity onPress={pickPicture}>
+    <TouchableOpacity testID="avatarCreation" onPress={pickPicture}>
       {uri ? (
         <Image
           style={[styles(isDarkMode).avatar, styles(isDarkMode).bigAvatar]}

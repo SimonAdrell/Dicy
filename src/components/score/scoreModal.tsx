@@ -52,6 +52,7 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
         style={mStyle.modal}
         isVisible={options.visible}
         onBackdropPress={exitModal}
+        onBackButtonPress={exitModal}
         onModalWillHide={exitModal}
         onShow={onShow}>
         <View style={mStyle.centeredView}>
