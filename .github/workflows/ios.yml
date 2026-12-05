@@ -209,6 +209,8 @@ jobs:
             case "$FIRST" in
               "### Verdict: PASS") VERDICT=PASS ;;
               "### Verdict: FAIL") VERDICT=FAIL ;;
+              # Anything else is not a verdict this job will repeat.
+              *) VERDICT=NONE ;;
             esac
           fi
 
