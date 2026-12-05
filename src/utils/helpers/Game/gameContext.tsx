@@ -5,10 +5,16 @@ import {
   ReactNode,
   SetStateAction,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
 import {Game} from './Game';
+import {
+  loadCurrentGame,
+  saveCurrentGame,
+} from '@helpers/Storage/game/currentGameStorage';
+import playerStorageHandler from '@helpers/Storage/player/playerHandler';
 
 type GameContextType = {
   game: Game | undefined;
@@ -26,7 +32,13 @@ function useGame(): GameContextType {
 }
 
 const GameProvider = (props: {children: ReactNode}): ReactElement => {
-  const [game, setGame] = useState<Game | undefined>(undefined);
+  // The game is kept on the device so it survives the app being closed.
+  const [game, setGame] = useState<Game | undefined>(() =>
+    loadCurrentGame(playerStorageHandler().getPlayers()),
+  );
+  useEffect(() => {
+    saveCurrentGame(game);
+  }, [game]);
   const value = useMemo(() => ({game, setGame}), [game]);
 
   return <GameContext.Provider {...props} value={value} />;

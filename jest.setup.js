@@ -29,3 +29,9 @@ jest.mock('react-native-nitro-modules', () => ({
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
+
+// The game in progress is saved on the device, which under Jest is one
+// in-memory store per test file. Start every test without one.
+beforeEach(() => {
+  require('./src/utils/helpers/Storage/game/currentGameStorage').clearCurrentGame();
+});

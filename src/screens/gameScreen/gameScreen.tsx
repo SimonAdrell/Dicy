@@ -1,8 +1,17 @@
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../../../App';
-import {ScrollView, Text, useColorScheme, View} from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  useColorScheme,
+  View,
+} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import gameHelper from '@helpers/Game/gameHelper';
+import gameHelper, {hasAnyScore} from '@helpers/Game/gameHelper';
+import {bonusLimit, categoryCount, diceCount} from '@helpers/Game/gameRules';
+import {sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
 import {gameType} from '@helpers/Game/gameType';
 import {useGame} from '@helpers/Game/gameContext';
 import GameTypeItem from '@components/game/gameTypeItem';
@@ -16,17 +25,47 @@ type Props = NativeStackScreenProps<RootStackParamList, 'GamePicker'>;
 
 const GameScreen = ({navigation}: Props) => {
   const {t} = useTranslation();
-  const {setGame} = useGame();
+  const {game, setGame} = useGame();
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
   const sStyle = SharedStyle(isDarkMode);
 
-  const save = (type: gameType) => {
+  // A game with scores on its sheet can be picked up again, also after the
+  // app has been closed.
+  const canResume = Boolean(game?.players?.length) && hasAnyScore(game);
+
+  const startNewGame = (type: gameType) => {
     const helper = gameHelper(undefined);
     helper.generateNewGame(type);
     setGame(helper.getGame());
     navigation.navigate('PlayerPicker');
   };
+
+  const save = (type: gameType) => {
+    if (!canResume) {
+      startNewGame(type);
+      return;
+    }
+    // Starting over throws the sheet in progress away, so ask first.
+    Alert.alert(t('gameScreen.replaceTitle'), t('gameScreen.replaceMessage'), [
+      {text: t('gameScreen.cancel'), style: 'cancel'},
+      {
+        text: t('gameScreen.replaceConfirm'),
+        style: 'destructive',
+        onPress: () => startNewGame(type),
+      },
+    ]);
+  };
+
+  const gameName = (type: gameType) =>
+    type === gameType.yatzy
+      ? t('gameType.yatzy.name')
+      : t('gameType.maxiYatzy.name');
+
+  const playerNames = [...(game?.players ?? [])]
+    .sort(sortPlayersByOrder)
+    .map(player => player.name)
+    .join(', ');
 
   return (
     <SafeAreaView style={[styles.container, sStyle.containerBackground]}>
@@ -51,22 +90,35 @@ const GameScreen = ({navigation}: Props) => {
             {t('gameScreen.chooseGame')}
           </Text>
           <ScrollView style={styles.gameTypesWrapper}>
-            <GameTypeItem
-              pips={6}
-              categories={20}
-              bonusLimit={75}
-              onSelected={() => save(gameType.maxiYatzy)}
-              gameName={t('gameType.maxiYatzy.name')}
-              gameTagLine={t('gameType.maxiYatzy.tagLine')}
-            />
-            <GameTypeItem
-              pips={5}
-              categories={15}
-              bonusLimit={63}
-              onSelected={() => save(gameType.yatzy)}
-              gameName={t('gameType.yatzy.name')}
-              gameTagLine={t('gameType.yatzy.tagLine')}
-            />
+            {canResume && game && (
+              <TouchableOpacity
+                testID="continueGame"
+                accessibilityRole="button"
+                activeOpacity={0.82}
+                style={styles.continueCard}
+                onPress={() => navigation.navigate('Yatzy')}>
+                <View style={styles.continueTextBlock}>
+                  <Text style={styles.continueTitle}>
+                    {t('gameScreen.continueGame')}
+                  </Text>
+                  <Text style={styles.continueSubtitle} numberOfLines={2}>
+                    {[gameName(game.gameType), playerNames].join(' · ')}
+                  </Text>
+                </View>
+                <Text style={styles.continueChevron}>›</Text>
+              </TouchableOpacity>
+            )}
+            {[gameType.maxiYatzy, gameType.yatzy].map(type => (
+              <GameTypeItem
+                key={type}
+                pips={diceCount(type)}
+                categories={categoryCount(type)}
+                bonusLimit={bonusLimit(type)}
+                onSelected={() => save(type)}
+                gameName={gameName(type)}
+                gameTagLine={t(`gameType.${type}.tagLine`)}
+              />
+            ))}
           </ScrollView>
         </View>
       </View>
