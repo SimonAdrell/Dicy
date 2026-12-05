@@ -50,7 +50,7 @@ export default function YatzyScreen({navigation}: Props) {
   const {t} = useTranslation();
   const playerHandler = playerStorageHandler();
   const [players] = useState<Array<PlayerDto>>(playerHandler.getPlayers());
-  const {game} = useGame();
+  const {game, setGame} = useGame();
 
   // Leaving the sheet lets the player picker rebuild it, which wipes the
   // scores, so ask first once anything has been entered.
@@ -76,25 +76,27 @@ export default function YatzyScreen({navigation}: Props) {
   ) => {
     setCurrentPlayerScore(playerScore);
     setCurrentGameScore(scoreToBeUpdated);
-    setScoreModalVisible(prev => !prev);
+    setScoreModalVisible(true);
   };
 
-  let gamingHelper = gameHelper(game);
+  const gamingHelper = gameHelper(game);
 
   const updateGame = (
     playerScore: PlayerScore | undefined,
     scoreToBeUpdated: GameScore | undefined,
   ) => {
-    setScoreModalVisible(prev => !prev);
+    setScoreModalVisible(false);
     if (playerScore === undefined) {
       return;
     }
     if (scoreToBeUpdated === undefined) {
       return;
     }
-    gamingHelper
-      .scoreHandler()
-      .updatePlayerScore(scoreToBeUpdated, playerScore);
+    setGame(
+      gamingHelper
+        .scoreHandler()
+        .updatePlayerScore(scoreToBeUpdated, playerScore),
+    );
   };
 
   const color1 = '#FFF';

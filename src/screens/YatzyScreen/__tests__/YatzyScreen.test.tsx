@@ -104,6 +104,20 @@ describe('YatzyScreen integration', () => {
     await expect(fireEvent.press(cells[0])).resolves.toBeUndefined();
   });
 
+  it('shows an entered score on the sheet and in the upper sum', async () => {
+    await renderYatzyScreen([makePlayer(0, 'Alice')]);
+
+    await fireEvent.press(screen.getAllByTestId('scoreCell')[0]);
+    await fireEvent.changeText(
+      (await screen.findAllByTestId('scoreInput'))[0],
+      '4',
+    );
+    await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+
+    // Once in the "ones" cell and once in the sum row.
+    expect(await screen.findAllByText('4')).toHaveLength(2);
+  });
+
   describe('leaving the game', () => {
     type PreventRemoveArgs = [
       boolean,

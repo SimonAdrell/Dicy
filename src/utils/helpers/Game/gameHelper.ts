@@ -59,34 +59,35 @@ const generateGameState = (
   return gameStates;
 };
 
+const sumPlayerScores = (
+  rows: GameState[] | undefined,
+  playerId: number,
+): number =>
+  (rows ?? []).reduce(
+    (total, row) =>
+      total +
+      row.PlayerScore.filter(
+        e => e.player.playerId === playerId && !e.isRemoved,
+      ).reduce((sum, current) => sum + (current.score ?? 0), 0),
+    0,
+  );
+
+// Recomputes every player's total. Players are replaced, not mutated, so a
+// game object that is already in React state is left untouched.
 const updatePlayersScore = (
   savedGame: Game,
   gameState: GameState[] | undefined,
   upperGameState: GameState[] | undefined,
 ) => {
-  savedGame.players?.forEach(player => {
-    let totalScore: number = 0;
+  savedGame.players = savedGame.players?.map(player => {
+    let totalScore = sumPlayerScores(gameState, player.playerId);
     if (upperGameState) {
-      let upperTotalScore: number = 0;
-      upperGameState?.forEach(s => {
-        upperTotalScore =
-          upperTotalScore +
-          s.PlayerScore.filter(
-            e => e.player.playerId == player.playerId && !e.isRemoved,
-          ).reduce((sum: number, current) => sum + (current.score ?? 0), 0);
-      });
-      upperTotalScore +=
-        upperTotalScore >= savedGame.bonusLimit ? savedGame.bonusScore : 0;
-      totalScore += upperTotalScore;
+      const upperTotalScore = sumPlayerScores(upperGameState, player.playerId);
+      totalScore +=
+        upperTotalScore +
+        (upperTotalScore >= savedGame.bonusLimit ? savedGame.bonusScore : 0);
     }
-    gameState?.forEach(s => {
-      totalScore =
-        totalScore +
-        s.PlayerScore.filter(
-          e => e.player.playerId == player.playerId && !e.isRemoved,
-        ).reduce((sum: number, current) => sum + (current.score ?? 0), 0);
-    });
-    player.currentScore = totalScore;
+    return {...player, currentScore: totalScore};
   });
 };
 
@@ -129,12 +130,12 @@ const updateGameState = (
 ): GameState[] => {
   const newGameState: GameState[] = [];
   gameState.forEach(element => {
-    if (element.score.name != scoreToBeUpdated.name) {
+    if (element.score.name !== scoreToBeUpdated.name) {
       newGameState.push(element);
       return;
     }
     const matchesPlayerId = (playerScore: PlayerScore) =>
-      playerScore.player.playerId == newPlayerScore.player.playerId;
+      playerScore.player.playerId === newPlayerScore.player.playerId;
     if (!element.PlayerScore.some(matchesPlayerId)) {
       newGameState.push(element);
       return;
@@ -153,17 +154,10 @@ const computePlayersUpperScore = (savedGame: Game): Array<playerTotalScore> => {
   if (savedGame.upper === undefined) {
     throw new Error('Game not set up correctly');
   }
-  const playerSumArray: playerTotalScore[] = [];
-  savedGame.players?.forEach(player => {
-    let upperTotalScore = 0;
-    savedGame.upper?.forEach(s => {
-      upperTotalScore += s.PlayerScore.filter(
-        e => e.player.playerId == player.playerId && !e.isRemoved,
-      ).reduce((sum: number, current) => sum + (current.score ?? 0), 0);
-    });
-    playerSumArray.push({player, score: upperTotalScore});
-  });
-  return playerSumArray;
+  return (savedGame.players ?? []).map(player => ({
+    player,
+    score: sumPlayerScores(savedGame.upper, player.playerId),
+  }));
 };
 
 const gameHelper = (game: Game | undefined): gameHelperType => {
@@ -182,15 +176,17 @@ const gameHelper = (game: Game | undefined): gameHelperType => {
       return savedGame;
     },
     setPlayers(players: PlayerDto[], t: TFunction<'translation', undefined>) {
-      savedGame.upper = generateGameState(upperNames(t), players);
+      const isYatzy = savedGame.gameType === gameType.yatzy;
+      savedGame.upper = generateGameState(
+        upperNames(t, isYatzy ? 5 : 6),
+        players,
+      );
       savedGame.middle = generateGameState(
-        savedGame.gameType === gameType.yatzy
-          ? middleNamesYatzy(t)
-          : middleNamesMaxiYatzy(t),
+        isYatzy ? middleNamesYatzy(t) : middleNamesMaxiYatzy(t),
         players,
       );
       savedGame.lower = generateGameState(
-        lowerNames(t, savedGame.gameType === gameType.yatzy ? 50 : 100),
+        lowerNames(t, isYatzy ? 50 : 100),
         players,
       );
       savedGame.players = players;
@@ -208,6 +204,9 @@ const gameHelper = (game: Game | undefined): gameHelperType => {
           scoreToBeUpdated: GameScore,
           newPlayerScore: PlayerScore,
         ) => {
+          // Work on a copy: the game passed in may be the object held in
+          // React state, which must not change underneath its consumers.
+          savedGame = {...savedGame};
           if (savedGame.middle === undefined) {
             throw new Error('Game not set up correctly');
           }

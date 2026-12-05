@@ -52,13 +52,15 @@ export function lowerNames(
 }
 export function upperNames(
   t: TFunction<'translation', undefined>,
+  diceCount: number = 6,
 ): GameScore[] {
+  // The most a face can score is every die showing it.
   return [
-    {name: t('yatzyScreen.yatzy.ones'), topScore: 6},
-    {name: t('yatzyScreen.yatzy.twos'), topScore: 12},
-    {name: t('yatzyScreen.yatzy.threes'), topScore: 18},
-    {name: t('yatzyScreen.yatzy.fours'), topScore: 24},
-    {name: t('yatzyScreen.yatzy.fives'), topScore: 30},
-    {name: t('yatzyScreen.yatzy.sixes'), topScore: 36},
+    {name: t('yatzyScreen.yatzy.ones'), topScore: diceCount},
+    {name: t('yatzyScreen.yatzy.twos'), topScore: 2 * diceCount},
+    {name: t('yatzyScreen.yatzy.threes'), topScore: 3 * diceCount},
+    {name: t('yatzyScreen.yatzy.fours'), topScore: 4 * diceCount},
+    {name: t('yatzyScreen.yatzy.fives'), topScore: 5 * diceCount},
+    {name: t('yatzyScreen.yatzy.sixes'), topScore: 6 * diceCount},
   ];
 }

@@ -322,3 +322,45 @@ describe('gameHelper – 5-dice Yatzy categories', () => {
     expect(topScoreOf(game.lower, 'yatzyScreen.yatzy.yatzy')).toBe(100);
   });
 });
+
+describe('gameHelper – upper section maximums', () => {
+  const upperMaximums = (type: gameType) => {
+    const helper = gameHelper(undefined);
+    helper.generateNewGame(type);
+    helper.setPlayers([makePlayer(0, 'A', 0)], mockTranslate);
+    return (helper.getGame().upper ?? []).map(row => row.score.topScore);
+  };
+
+  it('allows five of each face in 5-dice Yatzy', () => {
+    expect(upperMaximums(gameType.yatzy)).toEqual([5, 10, 15, 20, 25, 30]);
+  });
+
+  it('allows six of each face in Maxi Yatzy', () => {
+    expect(upperMaximums(gameType.maxiYatzy)).toEqual([6, 12, 18, 24, 30, 36]);
+  });
+});
+
+describe('gameHelper – updating a score', () => {
+  it('returns a new game and leaves the one it was given untouched', () => {
+    const original = setupHelper([makePlayer(0, 'A', 0)]).getGame();
+    const originalUpper = original.upper;
+    const originalPlayers = original.players;
+    const onesRow = (original.upper ?? [])[0];
+
+    const updated = gameHelper(original)
+      .scoreHandler()
+      .updatePlayerScore(onesRow.score, {
+        ...onesRow.PlayerScore[0],
+        score: 4,
+      });
+
+    expect(updated).not.toBe(original);
+    expect(updated.upper?.[0].PlayerScore[0].score).toBe(4);
+    expect(updated.players?.[0].currentScore).toBe(4);
+    // The object that may be held in React state must not have changed.
+    expect(original.upper).toBe(originalUpper);
+    expect(original.players).toBe(originalPlayers);
+    expect(original.upper?.[0].PlayerScore[0].score).toBeUndefined();
+    expect(original.players?.[0].currentScore).toBe(0);
+  });
+});
