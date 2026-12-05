@@ -1,6 +1,12 @@
 import {PlayerDto} from '@components/players/playerObject';
 import {Game} from '@helpers/Game/Game';
-import {submitNewPlayer, withGamePlayers} from '../PlayerHelper';
+import {
+  removePlayerFromGame,
+  submitNewPlayer,
+  togglePlayerInGame,
+  withGamePlayers,
+} from '../PlayerHelper';
+import gameHelper, {playerHasScore} from '@helpers/Game/gameHelper';
 
 let mockStoredPlayers: PlayerDto[] = [];
 
@@ -154,5 +160,68 @@ describe('submitNewPlayer', () => {
 
     expect(game.players?.[0].currentScore).toBe(0);
     expect(scored.currentScore).toBe(42);
+  });
+
+  describe('changing players on a sheet with scores', () => {
+    const make = (playerId: number, name: string): PlayerDto => ({
+      name,
+      imageUrl: '',
+      playerId,
+      plusImage: false,
+      currentScore: 0,
+      order: playerId,
+    });
+    const alice = make(0, 'Alice');
+    const bob = make(1, 'Bob');
+    const cleo = make(2, 'Cleo');
+
+    /** Alice has 4 in ones, Bob has crossed out the first lower row. */
+    const scoredGame = (): Game => {
+      let game = withGamePlayers(undefined, [alice, bob]);
+      const ones = (game.upper ?? [])[0];
+      game = gameHelper(game)
+        .scoreHandler()
+        .updatePlayerScore(ones.score, {...ones.PlayerScore[0], score: 4});
+      const last = (game.lower ?? [])[0];
+      return gameHelper(game)
+        .scoreHandler()
+        .updatePlayerScore(last.score, {
+          ...last.PlayerScore[1],
+          isRemoved: true,
+        });
+    };
+    const cell = (game: Game | undefined, playerId: number) =>
+      (game?.upper ?? [])[0].PlayerScore.find(
+        ps => ps.player.playerId === playerId,
+      );
+
+    it('keeps the scores of everyone who stays when a player joins', () => {
+      const game = togglePlayerInGame(scoredGame(), cleo);
+
+      expect(game.players?.map(p => p.name)).toEqual(['Alice', 'Bob', 'Cleo']);
+      expect(cell(game, 0)?.score).toBe(4);
+      expect(game.players?.[0].currentScore).toBe(4);
+      expect(playerHasScore(game, 1)).toBe(true);
+      expect(playerHasScore(game, 2)).toBe(false);
+      expect(game.players?.[2].currentScore).toBe(0);
+    });
+
+    it('drops only the column of a player who leaves', () => {
+      const game = removePlayerFromGame(scoredGame(), 1);
+
+      expect(game?.players?.map(p => p.name)).toEqual(['Alice']);
+      expect(cell(game, 0)?.score).toBe(4);
+      expect(game?.players?.[0].currentScore).toBe(4);
+      expect(playerHasScore(game, 1)).toBe(false);
+    });
+
+    it('does not change the game it was given', () => {
+      const before = scoredGame();
+      const snapshot = JSON.stringify(before);
+
+      togglePlayerInGame(before, cleo);
+
+      expect(JSON.stringify(before)).toBe(snapshot);
+    });
   });
 });

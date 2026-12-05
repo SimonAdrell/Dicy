@@ -1,4 +1,10 @@
-import {Text, TextInput, useColorScheme, View} from 'react-native';
+import {
+  AccessibilityInfo,
+  Text,
+  TextInput,
+  useColorScheme,
+  View,
+} from 'react-native';
 import React from 'react';
 import {AvatarCreation} from './PlayerAvatar';
 import Modal from 'react-native-modal';
@@ -30,6 +36,7 @@ export function AddUserModal({
     const name = playerName.trim();
     if (name === '') {
       setNameMissing(true);
+      AccessibilityInfo.announceForAccessibility(t('player.nameRequired'));
       return;
     }
     onSubmit(name, playerImage);
@@ -48,6 +55,7 @@ export function AddUserModal({
         animationIn="slideInUp"
         style={mstyle.modal}
         isVisible={visible}
+        avoidKeyboard={true}
         onBackdropPress={onBackdropPress}
         onBackButtonPress={onBackdropPress}>
         <View style={mstyle.centeredView}>
@@ -66,6 +74,7 @@ export function AddUserModal({
                 placeholder={t('player.addNewPlayerPlaceHolder')}
                 value={playerName}
                 autoFocus={true}
+                maxLength={20}
                 onChangeText={onNameChange}
                 testID="App.username"
                 accessibilityLabel={t('player.addNewPlayerPlaceHolder')}

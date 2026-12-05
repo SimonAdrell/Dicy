@@ -21,6 +21,14 @@ function BonusInput({label, storage, defaultValue}: BonusInputProps) {
   const [text, setText] = useState(() => String(storage.get() ?? defaultValue));
   const mStyle = modalStyle(isDarkMode);
 
+  // Saved as it is typed: the number pad on iOS has no key that ends editing.
+  const onChange = (value: string) => {
+    setText(value);
+    if (/^\d+$/.test(value)) {
+      storage.save(Number.parseInt(value, 10));
+    }
+  };
+
   const commit = () => {
     const parsed = Number.parseInt(text, 10);
     if (Number.isFinite(parsed) && parsed >= 0) {
@@ -53,7 +61,7 @@ function BonusInput({label, storage, defaultValue}: BonusInputProps) {
           accessibilityLabel={label}
           maxLength={4}
           value={text}
-          onChangeText={setText}
+          onChangeText={onChange}
           onEndEditing={commit}
           onSubmitEditing={commit}
         />

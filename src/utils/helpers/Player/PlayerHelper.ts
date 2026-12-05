@@ -40,7 +40,8 @@ const playersInGame = (game: Game | undefined): PlayerDto[] =>
 
 /**
  * Returns a new game whose players are exactly `players`, in the given
- * order. The score sheet is rebuilt, so only use this before play starts.
+ * order. Players who stay keep what they have on the score sheet; a player
+ * who leaves takes their column with them.
  */
 const withGamePlayers = (
   game: Game | undefined,
@@ -51,7 +52,7 @@ const withGamePlayers = (
     helper.generateNewGame(gameType.maxiYatzy);
   }
   helper.setPlayers(
-    // The sheet is rebuilt empty, so totals from an earlier sheet must go too.
+    // Totals are worked out again from the sheet.
     players.map((player, index) => ({
       ...player,
       order: index,

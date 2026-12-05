@@ -1,4 +1,11 @@
-import {Switch, Text, TextInput, useColorScheme, View} from 'react-native';
+import {
+  AccessibilityInfo,
+  Switch,
+  Text,
+  TextInput,
+  useColorScheme,
+  View,
+} from 'react-native';
 import React, {useState} from 'react';
 import {Avatar} from '../players/PlayerAvatar';
 import {PlayerDto} from '../players/playerObject';
@@ -30,6 +37,10 @@ export function AddScoreModal(options: scoreModalProps) {
   const onScoreChange = (text: string) => {
     setScoreString(text);
     setInvalidScore(false);
+    // Typing a score into a crossed-out cell means the cell counts again.
+    if (/[1-9]/.test(text)) {
+      setIsRemoved(false);
+    }
   };
   const [player, setPlayer] = useState<PlayerDto | undefined>(
     getPlayer(options.playerScore?.player.playerId),
@@ -61,16 +72,30 @@ export function AddScoreModal(options: scoreModalProps) {
     setModalShown(false);
   }
 
-  // An empty field (or 0) means "no score". Anything else must be a whole
-  // number no higher than the category allows.
-  function parseScore(): {score: number | undefined; valid: boolean} {
+  const categoryName = options.scoreToBeUpdated
+    ? t(categoryLabelKey(options.scoreToBeUpdated.id))
+    : '';
+  const max = options.scoreToBeUpdated?.topScore;
+  const maxLabel = t('yatzyScreen.max', {max});
+
+  // An empty field means "no score" and 0 means the category is crossed
+  // out, as on paper. Anything else must be a whole number no higher than
+  // the category allows.
+  function parseScore(): {
+    score: number | undefined;
+    valid: boolean;
+    zero: boolean;
+  } {
     const text = scoreString.trim();
     if (text === '' || /^0+$/.test(text)) {
-      return {score: undefined, valid: true};
+      return {score: undefined, valid: true, zero: text !== ''};
     }
-    const max = options.scoreToBeUpdated?.topScore ?? Infinity;
     const score = Number(text);
-    return {score, valid: /^\d+$/.test(text) && score <= max};
+    return {
+      score,
+      valid: /^\d+$/.test(text) && score <= (max ?? Infinity),
+      zero: false,
+    };
   }
 
   const onSave = () => {
@@ -78,15 +103,19 @@ export function AddScoreModal(options: scoreModalProps) {
       exitModal(undefined, options.scoreToBeUpdated);
       return;
     }
-    const {score, valid} = parseScore();
+    const {score, valid, zero} = parseScore();
+    const crossedOut = Boolean(isRemoved) || zero;
     // A crossed-out cell keeps no score, so what was typed does not matter.
-    if (!valid && !isRemoved) {
+    if (!valid && !crossedOut) {
       setInvalidScore(true);
+      AccessibilityInfo.announceForAccessibility(
+        t('yatzyScreen.scoreTooHigh', {max}),
+      );
       return;
     }
     const playerScore: PlayerScore = {
-      isRemoved: isRemoved,
-      score: valid ? score : undefined,
+      isRemoved: crossedOut,
+      score: crossedOut ? undefined : score,
       player: options.playerScore?.player,
     };
     const isChanged = checkIfPlayerScoreIsChanged(playerScore);
@@ -132,17 +161,12 @@ export function AddScoreModal(options: scoreModalProps) {
   const isDarkMode = colorScheme === 'dark';
   const mstyle = modalStyle(isDarkMode);
   const sStyle = SharedStyle(isDarkMode);
-  const categoryName = options.scoreToBeUpdated
-    ? t(categoryLabelKey(options.scoreToBeUpdated.id))
-    : '';
-  const max = options.scoreToBeUpdated?.topScore;
-  const maxLabel = t('yatzyScreen.max', {max});
-
   return (
     <View>
       <Modal
         style={mstyle.modal}
         isVisible={options.visible}
+        avoidKeyboard={true}
         onBackdropPress={() => exitModal(undefined, options.scoreToBeUpdated)}
         onBackButtonPress={() => exitModal(undefined, options.scoreToBeUpdated)}
         onModalShow={onModalShow}
@@ -185,6 +209,8 @@ export function AddScoreModal(options: scoreModalProps) {
                   value={scoreString}
                   onChangeText={onScoreChange}
                   keyboardType="number-pad"
+                  maxLength={3}
+                  selectTextOnFocus={true}
                   accessibilityLabel={`${categoryName}, ${maxLabel}`}
                   style={mstyle.textInput}
                 />

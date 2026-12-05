@@ -1,4 +1,5 @@
 import {
+  Alert,
   StyleSheet,
   View,
   Text,
@@ -10,6 +11,7 @@ import {PlayerDto} from './playerObject';
 import {Avatar} from './PlayerAvatar';
 import playerStorageHandler from '@helpers/Storage/player/playerHandler';
 import {useGame} from '@helpers/Game/gameContext';
+import {playerHasScore} from '@helpers/Game/gameHelper';
 import {
   removePlayerFromGame,
   togglePlayerInGame,
@@ -39,8 +41,26 @@ export default function Player(props: PlayerProps) {
   const [confirmDialogVisible, setConfirmDialogVisible] =
     useState<boolean>(false);
 
+  const hasScore = playerHasScore(game, props.playerDto.playerId);
+
   const togglePlayerToGame = () => {
-    setGame(togglePlayerInGame(game, props.playerDto));
+    if (!hasScore) {
+      setGame(togglePlayerInGame(game, props.playerDto));
+      return;
+    }
+    // Leaving the game takes the player's column off the sheet, so ask.
+    Alert.alert(
+      t('player.removeFromGameTitle', {name: props.playerDto.name}),
+      t('player.removeFromGameMessage'),
+      [
+        {text: t('player.cancel'), style: 'cancel'},
+        {
+          text: t('player.removeFromGameConfirm'),
+          style: 'destructive',
+          onPress: () => setGame(togglePlayerInGame(game, props.playerDto)),
+        },
+      ],
+    );
   };
 
   const deletePlayer = () => {
@@ -56,69 +76,79 @@ export default function Player(props: PlayerProps) {
   const sStyle = SharedStyle(isDarkMode);
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.container,
-        sStyle.itemBackground,
-        playerIsActiveGaming
-          ? {...sStyle.itemSelected, borderColor: '#FFC700', borderWidth: 2}
-          : {shadowColor: '#000', opacity: 0.7},
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={props.playerDto.name}
-      accessibilityState={{selected: playerIsActiveGaming}}
-      accessibilityHint={t('player.cardHint')}
-      onPress={() => {
-        togglePlayerToGame();
-      }}
-      onLongPress={() => {
-        setConfirmDialogVisible(true);
-      }}>
-      <View
-        {...props}
-        style={{flexDirection: 'column', alignItems: 'center', height: '100%'}}>
-        {playerInGame?.order !== undefined && (
-          <View style={styles.orderBadge}>
-            <Text style={styles.orderBadgeText}>{playerInGame.order + 1}</Text>
+    <>
+      <TouchableOpacity
+        style={[
+          styles.container,
+          sStyle.itemBackground,
+          playerIsActiveGaming
+            ? {...sStyle.itemSelected, borderColor: '#FFC700', borderWidth: 2}
+            : {shadowColor: '#000', opacity: 0.7},
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={props.playerDto.name}
+        accessibilityState={{selected: playerIsActiveGaming}}
+        accessibilityHint={t('player.cardHint')}
+        onPress={() => {
+          togglePlayerToGame();
+        }}
+        onLongPress={() => {
+          setConfirmDialogVisible(true);
+        }}>
+        <View
+          {...props}
+          style={{
+            flexDirection: 'column',
+            alignItems: 'center',
+            height: '100%',
+          }}>
+          {playerInGame?.order !== undefined && (
+            <View style={styles.orderBadge}>
+              <Text style={styles.orderBadgeText}>
+                {playerInGame.order + 1}
+              </Text>
+            </View>
+          )}
+          <View style={{flex: 1, alignContent: 'center', marginLeft: 5}}>
+            <Avatar src={props.playerDto.imageUrl} imageHeight={65} />
           </View>
-        )}
-        <View style={{flex: 1, alignContent: 'center', marginLeft: 5}}>
-          <Avatar src={props.playerDto.imageUrl} imageHeight={65} />
-        </View>
-        <View style={{flex: 1, flexDirection: 'column'}}>
-          <View
-            style={{
-              flex: 1,
-              padding: 5,
-              marginTop: 13,
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}>
-            <Text style={[styles.sectionTitle, sStyle.fontColor]}>
-              {props.playerDto.name}
-            </Text>
+          <View style={{flex: 1, flexDirection: 'column'}}>
+            <View
+              style={{
+                flex: 1,
+                padding: 5,
+                marginTop: 13,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}>
+              <Text style={[styles.sectionTitle, sStyle.fontColor]}>
+                {props.playerDto.name}
+              </Text>
+            </View>
           </View>
         </View>
-        <ConfirmDialog
-          title={t('player.deletePlayerHeader')}
-          message={t('player.message')}
-          visible={confirmDialogVisible}
-          onTouchOutside={() => {
-            setConfirmDialogVisible(false);
-          }}
-          positiveButton={{
-            title: t('player.positive'),
-            onPress: () => deletePlayer(),
-          }}
-          negativeButton={{
-            title: t('player.cancel'),
-            onPress: () => setConfirmDialogVisible(false),
-          }}
-          onRequestClose={() => setConfirmDialogVisible(false)}
-          contentInsetAdjustmentBehavior={undefined}
-        />
-      </View>
-    </TouchableOpacity>
+      </TouchableOpacity>
+      {/* A sibling of the card, not a child: touches inside the dialog must
+          not reach the card and toggle the player. */}
+      <ConfirmDialog
+        title={t('player.deletePlayerHeader')}
+        message={t(hasScore ? 'player.messageInGame' : 'player.message')}
+        visible={confirmDialogVisible}
+        onTouchOutside={() => {
+          setConfirmDialogVisible(false);
+        }}
+        positiveButton={{
+          title: t('player.positive'),
+          onPress: () => deletePlayer(),
+        }}
+        negativeButton={{
+          title: t('player.cancel'),
+          onPress: () => setConfirmDialogVisible(false),
+        }}
+        onRequestClose={() => setConfirmDialogVisible(false)}
+        contentInsetAdjustmentBehavior={undefined}
+      />
+    </>
   );
 }
 

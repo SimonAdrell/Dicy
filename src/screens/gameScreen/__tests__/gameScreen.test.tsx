@@ -128,7 +128,12 @@ describe('GameScreen', () => {
     await act(async () => confirm?.onPress?.());
 
     expect(navigate).toHaveBeenCalledWith('PlayerPicker');
-    expect(loadCurrentGame([])?.gameType).toBe(gameType.maxiYatzy);
+    const next = loadCurrentGame([]);
+    expect(next?.gameType).toBe(gameType.maxiYatzy);
+    // Same players, empty sheet.
+    expect(next?.players?.map(p => p.name)).toEqual(['Alice', 'Bob']);
+    expect(next?.players?.map(p => p.currentScore)).toEqual([0, 0]);
+    expect(next?.upper?.[0].PlayerScore[0].score).toBeUndefined();
     expect(screen.queryByTestId('continueGame')).toBeNull();
   });
 

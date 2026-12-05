@@ -24,12 +24,16 @@
     "pickPlayers": "Välj spelare",
     "nameRequired": "Ange ett namn",
     "takePicture": "Ta en bild",
-    "cardHint": "Tryck för att lägga till i eller ta bort från spelet. Håll in för att ta bort spelaren."
+    "cardHint": "Tryck för att lägga till i eller ta bort från spelet. Håll in för att ta bort spelaren.",
+    "messageInGame": "Vill du ta bort spelaren? Spelarens poäng i det pågående spelet tas också bort. Det går inte att ångra.",
+    "removeFromGameTitle": "Ta bort {{name}} ur spelet?",
+    "removeFromGameMessage": "Spelarens poäng i protokollet raderas.",
+    "removeFromGameConfirm": "Ta bort"
   },
   "yatzyScreen": {
     "showWinner": "Visa vinnare",
     "leaveTitle": "Lämna spelet?",
-    "leaveMessage": "Poängen i det här spelet kan gå förlorade om du går tillbaka.",
+    "leaveMessage": "Spelet är sparat. Du kan fortsätta det från startskärmen.",
     "leaveStay": "Fortsätt spela",
     "leaveConfirm": "Lämna",
     "close": "Stäng",
@@ -89,7 +93,7 @@
       "en": "English"
     },
     "bonusScoreSettings": {
-      "header": "Bonuspoäng",
+      "header": "Bonuspoäng (nya spel)",
       "maxiYatzy": "Maxi Yatzy",
       "yatzy": "Yatzy"
     },

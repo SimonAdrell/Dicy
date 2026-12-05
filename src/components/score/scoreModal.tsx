@@ -1,4 +1,9 @@
-import {useColorScheme, View} from 'react-native';
+import {
+  ScrollView,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Modal from 'react-native-modal';
 import React, {useRef, useMemo, useState, useCallback} from 'react';
 import {gameHelperType} from '@helpers/Game/gameHelperType';
@@ -46,6 +51,9 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
   const isDarkMode = colorScheme === 'dark';
   const mStyle = modalStyle(isDarkMode);
   const sStyle = SharedStyle(isDarkMode);
+  // With many players the list is taller than the screen: let it scroll so
+  // the first place and the close button stay reachable.
+  const listMaxHeight = useWindowDimensions().height * 0.6;
   return (
     <View>
       <Modal
@@ -80,7 +88,9 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
           )}
 
           <View style={mStyle.modalView}>
-            <View style={mStyle.modalText}>
+            <ScrollView
+              style={{maxHeight: listMaxHeight, flexGrow: 0, marginBottom: 15}}
+              contentContainerStyle={{alignItems: 'center'}}>
               {playersTotalScore?.map(element => {
                 // Players on the same score share a place.
                 const place =
@@ -103,7 +113,7 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
                   />
                 );
               })}
-            </View>
+            </ScrollView>
             <NextButton text={t('yatzyScreen.close')} onPress={exitModal} />
           </View>
         </View>

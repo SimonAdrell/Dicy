@@ -68,6 +68,47 @@ const generateGameState = (
   return gameStates;
 };
 
+// Lays the scores of an earlier sheet over a new one, for the players that
+// are on both, so changing who plays does not wipe what is already entered.
+const carryOverScores = (
+  rows: GameState[],
+  previous: GameState[] | undefined,
+): GameState[] =>
+  rows.map(row => {
+    const before = previous?.find(r => r.score.id === row.score.id);
+    if (!before) {
+      return row;
+    }
+    return {
+      score: row.score,
+      PlayerScore: row.PlayerScore.map(cell => {
+        const kept = before.PlayerScore.find(
+          c => c.player.playerId === cell.player.playerId,
+        );
+        return kept
+          ? {...cell, isRemoved: kept.isRemoved, score: kept.score}
+          : cell;
+      }),
+    };
+  });
+
+/** True once the player has a score or a crossed-out cell on the sheet. */
+export const playerHasScore = (
+  game: Game | undefined,
+  playerId: number,
+): boolean =>
+  [
+    ...(game?.upper ?? []),
+    ...(game?.middle ?? []),
+    ...(game?.lower ?? []),
+  ].some(row =>
+    row.PlayerScore.some(
+      ps =>
+        ps.player.playerId === playerId &&
+        (ps.isRemoved || ps.score !== undefined),
+    ),
+  );
+
 const sumPlayerScores = (
   rows: GameState[] | undefined,
   playerId: number,
@@ -186,11 +227,24 @@ const gameHelper = (game: Game | undefined): gameHelperType => {
     },
     setPlayers(players: PlayerDto[]) {
       const categories = categoriesFor(savedGame.gameType);
-      savedGame.upper = generateGameState(categories.upper, players);
-      savedGame.middle = generateGameState(categories.middle, players);
-      savedGame.lower = generateGameState(categories.lower, players);
+      const upper = carryOverScores(
+        generateGameState(categories.upper, players),
+        savedGame.upper,
+      );
+      const middle = carryOverScores(
+        generateGameState(categories.middle, players),
+        savedGame.middle,
+      );
+      const lower = carryOverScores(
+        generateGameState(categories.lower, players),
+        savedGame.lower,
+      );
+      savedGame.upper = upper;
+      savedGame.middle = middle;
+      savedGame.lower = lower;
       savedGame.players = players;
       savedGame.state = state.readyForGame;
+      updatePlayersScore(savedGame, [...middle, ...lower], upper);
     },
     getPlayers(): PlayerDto[] | undefined {
       return savedGame.players;

@@ -149,3 +149,53 @@ describe('AddScoreModal — score validation', () => {
     );
   });
 });
+
+/* ── Zero and corrections ───────────────────────────────────────── */
+
+describe('AddScoreModal — zero and corrections', () => {
+  it('crosses the cell out when 0 is entered, as on paper', async () => {
+    const onExit = jest.fn();
+    await render(<AddScoreModal {...defaultProps} onExit={onExit} />);
+
+    await fireEvent.changeText(screen.getByTestId('scoreInput'), '0');
+    await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({isRemoved: true, score: undefined}),
+      onesScore,
+    );
+  });
+
+  it('clears the cell when the score is deleted', async () => {
+    const onExit = jest.fn();
+    await render(
+      <AddScoreModal
+        {...defaultProps}
+        playerScore={{...aliceCell, score: 4}}
+        onExit={onExit}
+      />,
+    );
+
+    await fireEvent.changeText(screen.getByTestId('scoreInput'), '');
+    await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({isRemoved: false, score: undefined}),
+      onesScore,
+    );
+  });
+
+  it('counts a crossed-out cell again when a score is typed into it', async () => {
+    const onExit = jest.fn();
+    await render(<AddScoreModal {...defaultProps} onExit={onExit} />);
+
+    await fireEvent(screen.getByTestId('crossOutSwitch'), 'valueChange', true);
+    await fireEvent.changeText(screen.getByTestId('scoreInput'), '3');
+    await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({isRemoved: false, score: 3}),
+      onesScore,
+    );
+  });
+});

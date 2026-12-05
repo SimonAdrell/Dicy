@@ -64,10 +64,13 @@ export const AvatarCreation = (props: AvatarProps) => {
 export const Avatar = (props: AvatarProps) => {
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
+  // A picture that cannot be loaded (for example an old one whose file is
+  // gone) falls back to the icon instead of an empty circle.
+  const [failedSrc, setFailedSrc] = React.useState<string>();
 
   return (
     <View>
-      {props.src ? (
+      {props.src && props.src !== failedSrc ? (
         <Image
           style={[
             styles(isDarkMode).miniAvatar,
@@ -76,6 +79,7 @@ export const Avatar = (props: AvatarProps) => {
           ]}
           {...props}
           source={props.source}
+          onError={() => setFailedSrc(props.src)}
         />
       ) : (
         <Icon

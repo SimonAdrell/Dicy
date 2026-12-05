@@ -15,7 +15,7 @@
   "player": {
     "missingPlayer": "Choose at least one player",
     "deletePlayerHeader": "Delete player",
-    "message": "Are you sure about that?",
+    "message": "Delete this player? This can't be undone.",
     "positive": "Delete player",
     "cancel": "Cancel",
     "addPlayerHeader": "Add a new player",
@@ -24,12 +24,16 @@
     "pickPlayers": "Pick players",
     "nameRequired": "Enter a name",
     "takePicture": "Take a picture",
-    "cardHint": "Tap to add to or remove from the game. Long press to delete."
+    "cardHint": "Tap to add to or remove from the game. Long press to delete.",
+    "messageInGame": "Delete this player? Their scores in the current game are deleted too. This can't be undone.",
+    "removeFromGameTitle": "Remove {{name}} from the game?",
+    "removeFromGameMessage": "Their scores on the score sheet will be cleared.",
+    "removeFromGameConfirm": "Remove"
   },
   "yatzyScreen": {
     "showWinner": "Show winner",
     "leaveTitle": "Leave the game?",
-    "leaveMessage": "The scores in this game can be lost if you go back.",
+    "leaveMessage": "Your game is saved. You can pick it up again from the start screen.",
     "leaveStay": "Keep playing",
     "leaveConfirm": "Leave",
     "close": "Close",
@@ -89,7 +93,7 @@
       "en": "English"
     },
     "bonusScoreSettings": {
-      "header": "Bonus score",
+      "header": "Bonus points (new games)",
       "maxiYatzy": "Maxi Yatzy",
       "yatzy": "Yatzy"
     },

@@ -40,6 +40,12 @@ const GameScreen = ({navigation}: Props) => {
   const startNewGame = (type: gameType) => {
     const helper = gameHelper(undefined);
     helper.generateNewGame(type);
+    // The same people usually play again; the next screen can change them.
+    if (game?.players?.length) {
+      helper.setPlayers(
+        game.players.map(player => ({...player, currentScore: 0})),
+      );
+    }
     setGame(helper.getGame());
     navigation.navigate('PlayerPicker');
   };

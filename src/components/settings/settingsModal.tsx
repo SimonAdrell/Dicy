@@ -24,6 +24,7 @@ export function SettingsModal(options: SettingsModalOptions) {
         useNativeDriverForBackdrop
         style={mStyle.modal}
         isVisible={options.visible}
+        avoidKeyboard={true}
         onBackdropPress={exitModal}
         onBackButtonPress={exitModal}>
         <View style={mStyle.centeredView}>
