@@ -55,7 +55,7 @@ Lint, type check and tests run on every pull request
 | `src/screens/` | Game picker, player picker and score sheet screens |
 | `src/components/` | UI components, grouped by feature |
 | `src/utils/helpers/Game/` | Game rules: categories, score updates, totals and bonus |
-| `src/utils/helpers/Storage/` | On-device storage (MMKV) for players, language and bonus score |
+| `src/utils/helpers/Storage/` | On-device storage (MMKV) for players, the game in progress, language and bonus score |
 | `language/json/` | Translations |
 | `i18n.js` | i18next setup |
 | `android/`, `ios/` | Native projects |
@@ -74,6 +74,30 @@ that it starts:
   Mac is needed.
 
 How to read the results is described in [CLAUDE.md](CLAUDE.md).
+
+## Android release build
+
+`./gradlew assembleRelease` (or `bundleRelease`) in `android/` runs R8 and
+reads signing and version from Gradle properties, so no secret is committed:
+
+| Property | Meaning |
+| --- | --- |
+| `DICY_UPLOAD_STORE_FILE` | Path to the upload keystore |
+| `DICY_UPLOAD_STORE_PASSWORD` | Keystore password |
+| `DICY_UPLOAD_KEY_ALIAS` | Key alias |
+| `DICY_UPLOAD_KEY_PASSWORD` | Key password |
+| `DICY_VERSION_CODE` | Integer; must increase with every store upload (default `1`) |
+| `DICY_VERSION_NAME` | Shown to users, e.g. `1.2.0` (default `1.0`) |
+
+Put them in `~/.gradle/gradle.properties`, or pass them as
+`ORG_GRADLE_PROJECT_<name>` environment variables in CI. Without a keystore
+the release build is signed with the debug key: fine for the smoke test, not
+publishable.
+
+Release builds do not request the `INTERNET` permission (the app is offline);
+debug builds add it in `android/app/src/debug/AndroidManifest.xml` so Metro
+works. If a release build crashes with a missing class, add a keep rule to
+`android/app/proguard-rules.pro`.
 
 ## Splash Screen
 
