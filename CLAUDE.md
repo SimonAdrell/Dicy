@@ -33,6 +33,13 @@ Two ways to fire it:
 
 It does **not** run on push or on regular PR open/update.
 
+The `smoke-test` (emulator) job is serialised across runs with a
+`concurrency` group, because every run deletes and recreates the same
+`ci-smoke-latest` release. A second labelled PR waits for the first.
+GitHub keeps only one waiting job per group, so a third run labelled in
+the meantime cancels the waiting one: re-apply the label if a run shows
+as cancelled.
+
 ### Where the verdict surfaces
 
 Three independent surfaces, in order of resilience:
@@ -65,18 +72,42 @@ it unprompted.
 ## iOS smoke-test workflow (no Mac needed)
 
 Nobody on the project has a Mac, so all iOS native work is verified with
-`.github/workflows/ios.yml` on a GitHub `macos-15` runner (free: the repo is
-public). It runs `bundle install` + `pod install`, builds a Release
-simulator app (JS bundled, no Metro), launches it in an iPhone simulator
-and passes if the process is still alive 25 s later with no crash report.
+`.github/workflows/ios.yml` (free: the repo is public). It has two jobs:
+
+1. **`smoke-test`** (`macos-15`, read-only token) runs `bundle install` +
+   `pod install`, builds a Release simulator app (JS bundled, no Metro),
+   launches it in an iPhone simulator and passes if the process is still
+   alive 25 s later with no crash report. It uploads `ios/Podfile.lock`,
+   the verdict and the logs/screenshot as artifacts.
+2. **`report`** (`ubuntu-latest`, the only job with a write token) runs
+   after it, also when it failed. It downloads those artifacts and
+   publishes the verdict. It must never run npm, gem, pod or xcodebuild
+   code or execute anything from the artifacts: dependency code only ever
+   runs in `smoke-test`, where there is no write token to steal. Keep that
+   split when editing the workflow.
 
 - Trigger: `ios-smoke-test` PR label (same label mechanics as `smoke-test`
   above), or `workflow_dispatch` once the workflow is on `main`.
-- If `pod install` changes `ios/Podfile.lock`, the job commits it back to
-  the PR branch, so `git pull` afterwards.
-- Verdict: job summary, PR comment, and the `ci-ios-smoke-latest`
+- It builds the PR head commit as it was when the label was applied (not
+  the merge commit, and not later pushes), and reports that SHA.
+- If `pod install` changes `ios/Podfile.lock`, the `report` job commits it
+  back to the PR branch, so `git pull` afterwards. If the branch got new
+  commits while the build ran, it is not committed (the summary says so):
+  re-apply the label.
+- Verdict: `report` job summary, PR comment, and the `ci-ios-smoke-latest`
   prerelease (`screen.png`, `sim.log`, `crash.txt`, `xcodebuild.log`,
-  `Podfile.lock`), downloadable without auth.
+  `verdict.txt`, `Podfile.lock`), downloadable without auth. The run is
+  red when the `smoke-test` job failed; `report` itself stays green as
+  long as it could publish.
+- Fork PRs are built from the fork, but their token is read-only: the
+  verdict is only in the job summary, and `Podfile.lock` only in the run
+  artifacts.
+- `report` jobs of different runs are serialised with a `concurrency`
+  group (they replace the same release); builds still run in parallel.
+- `.github/workflows/ios-retry.yml` re-runs the run (up to 3 extra
+  attempts) when the macOS job never got a runner. `report` then says
+  `NOT RUN` in the summary and only comments on the PR after the last
+  attempt.
 - `Gemfile.lock` says `BUNDLED WITH 1.17.2`, which crashes on Ruby >= 3.2;
   the workflow sets `BUNDLER_VERSION` to the runner's bundler.
 
