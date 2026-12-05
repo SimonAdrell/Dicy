@@ -51,4 +51,19 @@ describe('player', () => {
 
     expect(testPlayer.order).toBe(1);
   });
+
+  it('edits the name from the pencil without toggling the player', async () => {
+    const {probe, item} = await renderPlayer();
+    await fireEvent.press(item);
+
+    await fireEvent.press(screen.getByTestId('editPlayer'));
+    await fireEvent.changeText(
+      await screen.findByTestId('App.username'),
+      'Renamed',
+    );
+    await fireEvent.press(screen.getByText('player.editPlayerSaveButton'));
+
+    expect(probe.players().map(p => p.name)).toEqual(['Renamed']);
+    expect(probe.playerIds()).toEqual([testPlayer.playerId]);
+  });
 });

@@ -1,8 +1,17 @@
 import {StyleSheet} from 'react-native';
+import {LABEL_WIDTH} from '@styles/yatzyStyle/yatzyStyle';
 
 export default StyleSheet.create({
   container: {flex: 1, paddingTop: 20, padding: 10},
-  title: {flex: 1, textAlign: 'center', alignItems: 'center'},
+  title: {width: LABEL_WIDTH, justifyContent: 'center'},
+  backButton: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backIcon: {fontSize: 32},
+  sheetArea: {flex: 1},
   player: {
     flex: 1,
     textAlign: 'center',
@@ -10,7 +19,6 @@ export default StyleSheet.create({
     paddingBottom: 4,
   },
   playerName: {fontSize: 11, fontWeight: '600', marginTop: 4},
-  row: {height: 28, flex: 1},
   headerRow: {flexDirection: 'row', paddingBottom: 8},
   board: {width: '100%'},
   doneCell1: {backgroundColor: '#CCD5AE'},

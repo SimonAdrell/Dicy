@@ -1,16 +1,26 @@
-import {Switch, Text, TextInput, useColorScheme, View} from 'react-native';
+import {
+  AccessibilityInfo,
+  Switch,
+  Text,
+  TextInput,
+  useColorScheme,
+  View,
+} from 'react-native';
 import React, {useState} from 'react';
 import {Avatar} from '../players/PlayerAvatar';
 import {PlayerDto} from '../players/playerObject';
 import Modal from 'react-native-modal';
 import {PlayerScore} from '@helpers/Game/PlayerScore';
-import {GameScore} from '@helpers/Game/GameScore';
+import {categoryLabelKey, GameScore} from '@helpers/Game/GameScore';
+import {gameType} from '@helpers/Game/gameType';
 import {modalStyle, SharedStyle} from '@styles/sharedStyle';
 import {useTranslation} from 'react-i18next';
 import NextButton from '@components/shared/button';
 
 export type scoreModalProps = Readonly<{
   scoreToBeUpdated: GameScore | undefined;
+  /** Lets the Maxi Yatzy row be named correctly. */
+  gameType?: gameType;
   playerScore: PlayerScore | undefined;
   visible: boolean;
   players: PlayerDto[];
@@ -26,9 +36,19 @@ export function AddScoreModal(options: scoreModalProps) {
   const [isRemoved, setIsRemoved] = useState(options.playerScore?.isRemoved);
   const toggleSwitch = () => setIsRemoved(previousState => !previousState);
   const [scoreString, setScoreString] = useState<string>('');
-  const [player, setPlayer] = useState<PlayerDto | undefined>(
-    getPlayer(options.playerScore?.player.playerId),
-  );
+  const [invalidScore, setInvalidScore] = useState(false);
+  const onScoreChange = (text: string) => {
+    setScoreString(text);
+    setInvalidScore(false);
+    // Typing a score into a crossed-out cell means the cell counts again.
+    if (/[1-9]/.test(text)) {
+      setIsRemoved(false);
+    }
+  };
+  // Taken from the cell itself so the name and picture are there from the
+  // first frame; the stored player list only adds a newer picture.
+  const cellPlayer = options.playerScore?.player;
+  const player = getPlayer(cellPlayer?.playerId) ?? cellPlayer;
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput> | null>(
     null,
   );
@@ -37,8 +57,8 @@ export function AddScoreModal(options: scoreModalProps) {
 
   function clearModal() {
     setIsRemoved(false);
-    setPlayer(undefined);
     setScoreString('');
+    setInvalidScore(false);
   }
 
   function exitModal(
@@ -55,28 +75,52 @@ export function AddScoreModal(options: scoreModalProps) {
     setModalShown(false);
   }
 
-  function getValidNumber(): number {
-    const scoreNumber = Number(scoreString);
-    if (scoreNumber === 0 || Number.isNaN(scoreNumber)) {
-      return -1;
+  const categoryName = options.scoreToBeUpdated
+    ? t(categoryLabelKey(options.scoreToBeUpdated.id, options.gameType))
+    : '';
+  const max = options.scoreToBeUpdated?.topScore;
+  const maxLabel = t('yatzyScreen.max', {max});
+
+  // An empty field means "no score" and 0 means the category is crossed
+  // out, as on paper. Anything else must be a whole number no higher than
+  // the category allows.
+  function parseScore(): {
+    score: number | undefined;
+    valid: boolean;
+    zero: boolean;
+  } {
+    const text = scoreString.trim();
+    if (text === '' || /^0+$/.test(text)) {
+      return {score: undefined, valid: true, zero: text !== ''};
     }
-    return scoreNumber;
+    const score = Number(text);
+    return {
+      score,
+      valid: /^\d+$/.test(text) && score <= (max ?? Infinity),
+      zero: false,
+    };
   }
 
   const onSave = () => {
-    const scoreNumber = getValidNumber();
     if (options.playerScore === undefined) {
       exitModal(undefined, options.scoreToBeUpdated);
       return;
     }
+    const {score, valid, zero} = parseScore();
+    const crossedOut = Boolean(isRemoved) || zero;
+    // A crossed-out cell keeps no score, so what was typed does not matter.
+    if (!valid && !crossedOut) {
+      setInvalidScore(true);
+      AccessibilityInfo.announceForAccessibility(
+        t('yatzyScreen.scoreTooHigh', {max}),
+      );
+      return;
+    }
     const playerScore: PlayerScore = {
-      isRemoved: isRemoved,
-      score: undefined,
+      isRemoved: crossedOut,
+      score: crossedOut ? undefined : score,
       player: options.playerScore?.player,
     };
-    if (scoreNumber > -1) {
-      playerScore.score = scoreNumber;
-    }
     const isChanged = checkIfPlayerScoreIsChanged(playerScore);
     if (isChanged) {
       exitModal(playerScore, options.scoreToBeUpdated);
@@ -106,9 +150,8 @@ export function AddScoreModal(options: scoreModalProps) {
   const onModalShow = () => {
     hasExited.current = false;
     setModalShown(true);
-    setPlayer(getPlayer(options.playerScore?.player.playerId));
     if (options.playerScore?.score) {
-      setScoreString(options.playerScore.score.toLocaleString());
+      setScoreString(String(options.playerScore.score));
     }
     setIsRemoved(options.playerScore?.isRemoved);
     setTimeout(() => inputRef.current?.focus(), 100);
@@ -120,13 +163,14 @@ export function AddScoreModal(options: scoreModalProps) {
   const isDarkMode = colorScheme === 'dark';
   const mstyle = modalStyle(isDarkMode);
   const sStyle = SharedStyle(isDarkMode);
-
   return (
     <View>
       <Modal
         style={mstyle.modal}
         isVisible={options.visible}
+        avoidKeyboard={true}
         onBackdropPress={() => exitModal(undefined, options.scoreToBeUpdated)}
+        onBackButtonPress={() => exitModal(undefined, options.scoreToBeUpdated)}
         onModalShow={onModalShow}
         onModalWillHide={onModalWillHide}>
         <View style={mstyle.centeredView}>
@@ -146,11 +190,18 @@ export function AddScoreModal(options: scoreModalProps) {
                 mstyle.modalText,
                 isRemoved ? {textDecorationLine: 'line-through'} : {},
               ]}>
-              {options.scoreToBeUpdated?.name}
+              {categoryName}
             </Text>
-            <Text style={mstyle.tinyModalText}>
-              Max: {options.scoreToBeUpdated?.topScore}
-            </Text>
+            {invalidScore ? (
+              <Text
+                testID="scoreError"
+                accessibilityLiveRegion="polite"
+                style={mstyle.errorText}>
+                {t('yatzyScreen.scoreTooHigh', {max})}
+              </Text>
+            ) : (
+              <Text style={mstyle.tinyModalText}>{maxLabel}</Text>
+            )}
             <View style={mstyle.formView}>
               {modalShown && (
                 <TextInput
@@ -158,22 +209,27 @@ export function AddScoreModal(options: scoreModalProps) {
                   autoFocus={true}
                   ref={inputRef}
                   value={scoreString}
-                  onChangeText={setScoreString}
+                  onChangeText={onScoreChange}
                   keyboardType="number-pad"
+                  maxLength={3}
+                  selectTextOnFocus={true}
+                  accessibilityLabel={`${categoryName}, ${maxLabel}`}
                   style={mstyle.textInput}
                 />
               )}
               {!modalShown && (
                 <TextInput
                   testID="scoreInput"
+                  keyboardType="number-pad"
                   style={mstyle.textInput}
-                  onChangeText={setScoreString}
+                  onChangeText={onScoreChange}
                 />
               )}
             </View>
             <View style={mstyle.formView}>
               <Switch
                 testID="crossOutSwitch"
+                accessibilityLabel={t('yatzyScreen.crossOut')}
                 ios_backgroundColor="#3e3e3e"
                 onValueChange={toggleSwitch}
                 value={isRemoved}

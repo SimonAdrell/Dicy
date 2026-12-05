@@ -1,4 +1,11 @@
-import {Alert, Text, useColorScheme, View} from 'react-native';
+import {
+  Alert,
+  Text,
+  TouchableOpacity,
+  useColorScheme,
+  View,
+} from 'react-native';
+import Icon from '@react-native-vector-icons/material-design-icons/static';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useEffect, useState} from 'react';
 import {PlayerDto} from '@components/players/playerObject';
@@ -29,7 +36,7 @@ export default function PlayerScreen({navigation}: Props) {
   const isDarkMode = colorScheme === 'dark';
   const sStyle = SharedStyle(isDarkMode);
 
-  const [players, setPlayers] = useState<Array<PlayerDto>>(
+  const [players, setPlayers] = useState<Array<PlayerDto>>(() =>
     playerHandler.getPlayers(),
   );
   useEffect(() => {
@@ -62,6 +69,17 @@ export default function PlayerScreen({navigation}: Props) {
     <SafeAreaView style={[styles.container, sStyle.containerBackground]}>
       <View style={styles.wrapperContainer}>
         <View style={styles.gameHeader}>
+          <TouchableOpacity
+            testID="playerPickerBack"
+            accessibilityRole="button"
+            accessibilityLabel={t('navigation.back')}
+            hitSlop={8}
+            onPress={() => navigation.goBack()}>
+            <Icon
+              name="chevron-left"
+              style={[styles.backIcon, sStyle.onContainer]}
+            />
+          </TouchableOpacity>
           <DieFace pips={gamePips(game?.gameType)} size={36} tone="light" />
           <View>
             <Text style={[styles.gameHeaderTitle, sStyle.onContainer]}>

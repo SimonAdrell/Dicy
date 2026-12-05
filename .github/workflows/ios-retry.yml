@@ -6,6 +6,10 @@ name: iOS CI retry
 # re-runs the failed job in that case only, up to 3 extra attempts. Real
 # failures (build, pod install, crash) are never re-run.
 #
+# "iOS CI" has two jobs. Only the macOS build job can hit this; its `publish`
+# job then finds no output and publishes nothing, and is re-run together with
+# the build job because it depends on it.
+#
 # workflow_run always uses this file from the default branch, so changes here
 # take effect once merged to main. It checks out no code and only uses run and
 # job IDs from the event, so untrusted PR content is never executed.

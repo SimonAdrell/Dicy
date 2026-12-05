@@ -1,14 +1,11 @@
-import {fireEvent, render, screen} from '@testing-library/react-native';
+import {fireEvent, render, screen, within} from '@testing-library/react-native';
 import {Alert} from 'react-native';
-import {TFunction} from 'i18next';
 import YatzyScreen from '../YatzyScreen';
 import {GameProvider} from '@helpers/Game/gameContext';
 import {gameType} from '@helpers/Game/gameType';
 import gameHelper from '@helpers/Game/gameHelper';
 import {PlayerDto} from '@components/players/playerObject';
 import {Game} from '@helpers/Game/Game';
-
-const t = ((s: string) => s) as unknown as TFunction<'translation', undefined>;
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -58,21 +55,63 @@ const makePlayer = (id: number, name: string): PlayerDto => ({
   order: id,
 });
 
-function seedGame(players: PlayerDto[]): Game {
+function seedGame(players: PlayerDto[], type = gameType.maxiYatzy): Game {
   const helper = gameHelper(undefined);
-  helper.generateNewGame(gameType.maxiYatzy);
-  helper.setPlayers(players, t);
+  helper.generateNewGame(type);
+  helper.setPlayers(players);
   return helper.getGame();
 }
 
-function renderYatzyScreen(players: PlayerDto[]) {
-  mockSeededGame = seedGame(players);
+/** A game where every cell but the first player's "ones" is crossed out. */
+function seedAlmostFinishedGame(players: PlayerDto[]): Game {
+  const helper = gameHelper(seedGame(players));
+  const rows = () => {
+    const game = helper.getGame();
+    return [
+      ...(game.upper ?? []),
+      ...(game.middle ?? []),
+      ...(game.lower ?? []),
+    ];
+  };
+  const cellCount = rows().length * players.length;
+  for (let i = 1; i < cellCount; i++) {
+    const row = rows()[Math.floor(i / players.length)];
+    const cell = row.PlayerScore[i % players.length];
+    helper
+      .scoreHandler()
+      .updatePlayerScore(row.score, {...cell, isRemoved: true});
+  }
+  return helper.getGame();
+}
+
+function renderGame(game: Game, navigation: object = {}) {
+  mockSeededGame = game;
   return render(
     <GameProvider>
-      <YatzyScreen navigation={{} as any} route={{} as any} />
+      <YatzyScreen navigation={navigation as any} route={{} as any} />
     </GameProvider>,
   );
 }
+
+function renderYatzyScreen(players: PlayerDto[]) {
+  return renderGame(seedGame(players));
+}
+
+async function enterScore(score: string) {
+  await fireEvent.press(screen.getAllByTestId('scoreCell')[0]);
+  await fireEvent.changeText(
+    (await screen.findAllByTestId('scoreInput'))[0],
+    score,
+  );
+  await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+}
+
+const texts = (testID: string) =>
+  screen
+    .getAllByTestId(testID)
+    .map(cell => within(cell).getByText(/.*/).props.children);
+
+const lastGuardedState = () => mockUsePreventRemove.mock.calls.at(-1)?.[0];
 
 describe('YatzyScreen integration', () => {
   it('renders one column header per player', async () => {
@@ -104,6 +143,81 @@ describe('YatzyScreen integration', () => {
     await expect(fireEvent.press(cells[0])).resolves.toBeUndefined();
   });
 
+  it('shows an entered score on the sheet, in the upper sum and in the total', async () => {
+    await renderYatzyScreen([makePlayer(0, 'Alice')]);
+
+    await enterScore('4');
+
+    // In the "ones" cell, in the sum row and in the total row.
+    expect(await screen.findAllByText('4')).toHaveLength(3);
+  });
+
+  it('keeps a running total per player at the foot of the sheet', async () => {
+    await renderYatzyScreen([makePlayer(0, 'Alice'), makePlayer(1, 'Bob')]);
+    expect(texts('totalCell')).toEqual(['0', '0']);
+
+    await enterScore('4');
+
+    expect(texts('totalCell')).toEqual(['4', '0']);
+  });
+
+  it('shows how far each player is from the bonus', async () => {
+    await renderYatzyScreen([makePlayer(0, 'Alice'), makePlayer(1, 'Bob')]);
+
+    await enterScore('4');
+
+    // Maxi Yatzy: the bonus is at 84.
+    expect(texts('bonusCell')).toEqual(['\u221280', '\u221284']);
+  });
+
+  it.each([
+    [gameType.maxiYatzy, 'yatzyScreen.yatzy.maxiYatzy'],
+    [gameType.yatzy, 'yatzyScreen.yatzy.yatzy'],
+  ])('names the last row after the game (%s)', async (type, label) => {
+    await renderGame(seedGame([makePlayer(0, 'Alice')], type));
+
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  it('goes back from the chevron in the header', async () => {
+    const goBack = jest.fn();
+    await renderGame(seedGame([makePlayer(0, 'Alice')]), {goBack});
+
+    await fireEvent.press(screen.getByTestId('sheetBack'));
+
+    expect(goBack).toHaveBeenCalledTimes(1);
+  });
+
+  describe('standings and the next game', () => {
+    it('offers the standings, without a new game, while the game is on', async () => {
+      await renderYatzyScreen([makePlayer(0, 'Alice')]);
+
+      expect(screen.queryByText('yatzyScreen.showWinner')).toBeNull();
+      await fireEvent.press(screen.getByText('yatzyScreen.showScores'));
+
+      expect(await screen.findByText('yatzyScreen.close')).toBeTruthy();
+      expect(screen.queryByText('yatzyScreen.newGame')).toBeNull();
+    });
+
+    it('starts the next game for the same players from the winner dialog', async () => {
+      const players = [makePlayer(0, 'Alice'), makePlayer(1, 'Bob')];
+      await renderGame(seedAlmostFinishedGame(players));
+      expect(screen.getByText('yatzyScreen.showScores')).toBeTruthy();
+
+      // The last open cell completes the sheet.
+      await enterScore('5');
+      expect(texts('totalCell')).toEqual(['5', '0']);
+      await fireEvent.press(await screen.findByText('yatzyScreen.showWinner'));
+      await fireEvent.press(await screen.findByText('yatzyScreen.newGame'));
+
+      expect(await screen.findByText('yatzyScreen.showScores')).toBeTruthy();
+      expect(texts('totalCell')).toEqual(['0', '0']);
+      // Both players are still on the sheet: 20 rows each.
+      expect(screen.getAllByTestId('scoreCell')).toHaveLength(40);
+      expect(lastGuardedState()).toBe(false);
+    });
+  });
+
   describe('leaving the game', () => {
     type PreventRemoveArgs = [
       boolean,
@@ -121,15 +235,6 @@ describe('YatzyScreen integration', () => {
         </GameProvider>,
       );
       return dispatch;
-    }
-
-    async function enterScore(score: string) {
-      await fireEvent.press(screen.getAllByTestId('scoreCell')[0]);
-      await fireEvent.changeText(
-        (await screen.findAllByTestId('scoreInput'))[0],
-        score,
-      );
-      await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
     }
 
     beforeEach(() => {
