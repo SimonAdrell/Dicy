@@ -53,9 +53,10 @@ export const handleCameraError = (error: unknown) => {
   Alert.alert(i18n.t('camera.failed'));
 };
 
-// The picker writes pictures to a temp folder that the OS may empty at any
-// time, so the picture itself is kept, as a data URI that goes into storage
-// with the player. It is small (300x400 JPEG) and never leaves the device.
+// The picker hands back a file that is not ours to keep (a cache or temp
+// folder, on Android outside the app's private storage), so the picture
+// itself is kept instead: a small (300x400 JPEG) data URI that goes into
+// storage with the player. The file is removed again once it has been read.
 const takePicture = (props: pickPictureProps): Promise<void> =>
   ImagePicker.openCamera({
     width: 300,
@@ -65,9 +66,13 @@ const takePicture = (props: pickPictureProps): Promise<void> =>
     includeBase64: true,
     compressImageQuality: 0.8,
   }).then(image => {
-    props.onImageTaken?.({
-      uri: image.data ? `data:${image.mime};base64,${image.data}` : image.path,
-    });
+    if (!image.data) {
+      props.onImageTaken?.({uri: image.path});
+      return;
+    }
+    props.onImageTaken?.({uri: `data:${image.mime};base64,${image.data}`});
+    // Best effort: a file that is already gone is fine.
+    ImagePicker.cleanSingle(image.path).catch(() => {});
   }, handleCameraError);
 
 export default takePicture;

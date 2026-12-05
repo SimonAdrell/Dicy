@@ -11,7 +11,8 @@ bonus and the winner are worked out for you.
 - English and Swedish, following the device language (changeable in settings)
 - Configurable bonus score per game type
 - Light and dark mode
-- Everything is stored on the device; the app does not use the network
+- Everything is stored on the device (and in the device's own backup, where
+  that is enabled); the app does not use the network
 
 ## Requirements
 
@@ -91,8 +92,10 @@ reads signing and version from Gradle properties, so no secret is committed:
 
 Put them in `~/.gradle/gradle.properties`, or pass them as
 `ORG_GRADLE_PROJECT_<name>` environment variables in CI. Without a keystore
-the release build is signed with the debug key: fine for the smoke test, not
-publishable.
+a release build fails. The smoke test passes
+`-PDICY_ALLOW_DEBUG_SIGNED_RELEASE=true` to sign with the public debug key
+instead; never publish such a build, since anyone can sign an update for it.
+Keep the keystore out of the repository.
 
 Release builds do not request the `INTERNET` permission (the app is offline);
 debug builds add it in `android/app/src/debug/` and

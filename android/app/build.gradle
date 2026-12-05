@@ -72,10 +72,15 @@ def enableProguardInReleaseBuilds = true
  *   DICY_VERSION_CODE           integer, must increase with every store upload
  *   DICY_VERSION_NAME           e.g. 1.2.0
  *
- * Without a keystore the release build falls back to the debug key. That is
- * enough for the CI smoke test but such a build cannot be published.
+ * Without a keystore a release build fails, so a build signed with the
+ * public debug key is never produced by accident. The CI smoke test, which
+ * only installs the app in an emulator, opts in with
+ * -PDICY_ALLOW_DEBUG_SIGNED_RELEASE=true. Never publish such a build: anyone
+ * can sign an update for it.
  */
 def uploadStoreFile = project.findProperty('DICY_UPLOAD_STORE_FILE')
+def allowDebugSignedRelease =
+    project.findProperty('DICY_ALLOW_DEBUG_SIGNED_RELEASE')?.toString() == 'true'
 def appVersionCode = (project.findProperty('DICY_VERSION_CODE') ?: '1') as Integer
 def appVersionName = project.findProperty('DICY_VERSION_NAME') ?: '1.0'
 
@@ -129,10 +134,28 @@ android {
         release {
             // See the signing notes at the top of this file and
             // https://reactnative.dev/docs/signed-apk-android.
-            signingConfig uploadStoreFile ? signingConfigs.release : signingConfigs.debug
+            if (uploadStoreFile) {
+                signingConfig signingConfigs.release
+            } else if (allowDebugSignedRelease) {
+                signingConfig signingConfigs.debug
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+    }
+}
+
+// Stop a release build that has nothing to be signed with, instead of leaving
+// an unsigned package behind.
+def releasePackagingTasks = ['packageRelease', 'packageReleaseBundle', 'signReleaseBundle']
+    .collect { "${project.path}:${it}".toString() }
+gradle.taskGraph.whenReady { graph ->
+    def packagesRelease = graph.allTasks.any { it.path in releasePackagingTasks }
+    if (packagesRelease && !uploadStoreFile && !allowDebugSignedRelease) {
+        throw new org.gradle.api.GradleException(
+            'No release keystore: set DICY_UPLOAD_STORE_FILE and the other DICY_UPLOAD_* ' +
+            'properties (see README), or pass -PDICY_ALLOW_DEBUG_SIGNED_RELEASE=true for a ' +
+            'debug-signed build that must not be published.')
     }
 }
 

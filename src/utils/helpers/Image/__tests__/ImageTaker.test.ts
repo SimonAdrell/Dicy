@@ -40,6 +40,20 @@ describe('takePicture', () => {
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
+  it('removes the file the picker left behind once the picture is kept', async () => {
+    const cleanSingle = ImagePicker.cleanSingle as jest.Mock;
+    cleanSingle.mockRejectedValueOnce(new Error('already gone'));
+    openCamera.mockResolvedValueOnce({
+      path: 'file:///tmp/photo.jpg',
+      mime: 'image/jpeg',
+      data: 'QUJD',
+    });
+
+    await takePicture({onImageTaken: jest.fn()});
+
+    expect(cleanSingle).toHaveBeenCalledWith('file:///tmp/photo.jpg');
+  });
+
   it('falls back to the file path when the picker returns no data', async () => {
     openCamera.mockResolvedValueOnce({path: 'file:///photo.jpg'});
     const onImageTaken = jest.fn();
@@ -47,6 +61,7 @@ describe('takePicture', () => {
     await takePicture({onImageTaken});
 
     expect(onImageTaken).toHaveBeenCalledWith({uri: 'file:///photo.jpg'});
+    expect(ImagePicker.cleanSingle).not.toHaveBeenCalled();
   });
 
   it('does nothing when the user cancels', async () => {
