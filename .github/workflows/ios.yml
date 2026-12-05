@@ -44,7 +44,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Node dependencies
-        run: npm ci --legacy-peer-deps --ignore-scripts
+        run: npm ci --ignore-scripts
 
       # --ignore-scripts skips postinstall, so apply patches/ explicitly
       # (react-native-modal needs its RN 0.88 InteractionManager fix).

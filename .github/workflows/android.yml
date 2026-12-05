@@ -31,7 +31,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Node dependencies
-        run: npm ci --legacy-peer-deps --ignore-scripts
+        run: npm ci --ignore-scripts
 
       # --ignore-scripts skips the postinstall hook, so apply patches/
       # explicitly (react-native-modal needs its RN 0.88 fix in the APK).

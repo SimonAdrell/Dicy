@@ -14,16 +14,6 @@ export default function addPlayerStyles(isDarkMode: boolean) {
       margin: 5,
       height: 100,
     },
-    containerShadow: {
-      shadowColor: '#000000',
-      shadowOffset: {
-        width: 0,
-        height: 15,
-      },
-      shadowOpacity: 0.24,
-      shadowRadius: 16.41,
-      elevation: 20,
-    },
     iconContainer: {
       flex: 1,
       textAlign: 'center',

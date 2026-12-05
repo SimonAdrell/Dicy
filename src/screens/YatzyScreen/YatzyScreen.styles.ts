@@ -10,7 +10,6 @@ export default StyleSheet.create({
     paddingBottom: 4,
   },
   playerName: {fontSize: 11, fontWeight: '600', marginTop: 4},
-  row: {height: 28, flex: 1},
   headerRow: {flexDirection: 'row', paddingBottom: 8},
   board: {width: '100%'},
   doneCell1: {backgroundColor: '#CCD5AE'},
