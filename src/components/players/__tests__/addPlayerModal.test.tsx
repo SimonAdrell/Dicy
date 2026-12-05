@@ -106,6 +106,25 @@ test('Shows the picture that will be saved when the modal is reopened', async ()
   await screen.findByTestId('App.username');
 
   expect(pictures()).toEqual(['test']);
+  await user.type(screen.getByTestId('App.username'), 'Player name');
   await user.press(screen.getByText('player.addNewPlayerSaveButton'));
-  expect(onSubmit).toHaveBeenCalledWith('', 'test');
+  expect(onSubmit).toHaveBeenCalledWith('Player name', 'test');
+});
+
+test('Asks for a name instead of saving a nameless player', async () => {
+  const onSubmit = jest.fn();
+  const {user} = await setup(
+    <AddUserModal visible onSubmit={onSubmit} onBackdropPress={() => {}} />,
+  );
+
+  await user.type(screen.getByTestId('App.username'), '   ');
+  await user.press(screen.getByText('player.addNewPlayerSaveButton'));
+
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByText('player.nameRequired')).toBeTruthy();
+
+  await user.type(screen.getByTestId('App.username'), 'Alice');
+  expect(screen.queryByText('player.nameRequired')).toBeNull();
+  await user.press(screen.getByText('player.addNewPlayerSaveButton'));
+  expect(onSubmit).toHaveBeenCalledWith('Alice', '');
 });

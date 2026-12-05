@@ -21,13 +21,23 @@ export function AddUserModal({
   const {t} = useTranslation();
   const [playerName, setPlayerName] = React.useState<string>('');
   const [playerImage, setPlayerImage] = React.useState<string>('');
+  const [nameMissing, setNameMissing] = React.useState(false);
+  const onNameChange = (name: string) => {
+    setPlayerName(name);
+    setNameMissing(false);
+  };
   const onSavePress = () => {
-    onSubmit(playerName.trim(), playerImage);
+    const name = playerName.trim();
+    if (name === '') {
+      setNameMissing(true);
+      return;
+    }
+    onSubmit(name, playerImage);
     setPlayerName('');
     setPlayerImage('');
   };
   const onAvatarChange = (image: takenImage) => {
-    setPlayerImage(image.path);
+    setPlayerImage(image.uri);
   };
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
@@ -56,10 +66,19 @@ export function AddUserModal({
                 placeholder={t('player.addNewPlayerPlaceHolder')}
                 value={playerName}
                 autoFocus={true}
-                onChangeText={setPlayerName}
+                onChangeText={onNameChange}
                 testID="App.username"
+                accessibilityLabel={t('player.addNewPlayerPlaceHolder')}
                 style={mstyle.textInput}
               />
+              {nameMissing && (
+                <Text
+                  testID="nameError"
+                  accessibilityLiveRegion="polite"
+                  style={mstyle.errorText}>
+                  {t('player.nameRequired')}
+                </Text>
+              )}
             </View>
             <View style={mstyle.saveView}>
               <NextButton

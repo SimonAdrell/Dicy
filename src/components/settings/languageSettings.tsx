@@ -48,6 +48,8 @@ export function LanguageSettings(options: LanguageSettingsProps) {
         return (
           <View key={code}>
             <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{selected: isSelected}}
               onPress={() => changeLanguage(code)}
               style={[
                 mStyle.playerRow,

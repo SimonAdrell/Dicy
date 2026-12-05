@@ -11,6 +11,7 @@ import {
 import Icon from '@react-native-vector-icons/material-design-icons/static';
 import {takenImage} from '../../utils/helpers/Image/takenImage';
 import takePicture from '../../utils/helpers/Image/ImageTaker';
+import {useTranslation} from 'react-i18next';
 
 type ImageProps = DefaultImageProps & {
   source?: ImageURISource;
@@ -22,12 +23,13 @@ interface AvatarProps extends ImageProps {
 }
 
 export const AvatarCreation = (props: AvatarProps) => {
+  const {t} = useTranslation();
   const [uri, setUri] = React.useState(props.source?.uri || undefined);
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
 
   const imageTaken = (image: takenImage) => {
-    setUri(image.path);
+    setUri(image.uri);
     props.onChange?.(image);
   };
 
@@ -38,7 +40,11 @@ export const AvatarCreation = (props: AvatarProps) => {
   };
 
   return (
-    <TouchableOpacity testID="avatarCreation" onPress={pickPicture}>
+    <TouchableOpacity
+      testID="avatarCreation"
+      accessibilityRole="button"
+      accessibilityLabel={t('player.takePicture')}
+      onPress={pickPicture}>
       {uri ? (
         <Image
           style={[styles(isDarkMode).avatar, styles(isDarkMode).bigAvatar]}

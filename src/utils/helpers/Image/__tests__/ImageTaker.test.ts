@@ -21,14 +21,32 @@ describe('takePicture', () => {
     alertSpy.mockRestore();
   });
 
-  it('passes the taken image path to onImageTaken', async () => {
+  it('passes the picture itself, as a data URI, to onImageTaken', async () => {
+    openCamera.mockResolvedValueOnce({
+      path: 'file:///tmp/photo.jpg',
+      mime: 'image/jpeg',
+      data: 'QUJD',
+    });
+    const onImageTaken = jest.fn();
+
+    await takePicture({onImageTaken});
+
+    expect(openCamera).toHaveBeenCalledWith(
+      expect.objectContaining({includeBase64: true}),
+    );
+    expect(onImageTaken).toHaveBeenCalledWith({
+      uri: 'data:image/jpeg;base64,QUJD',
+    });
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the file path when the picker returns no data', async () => {
     openCamera.mockResolvedValueOnce({path: 'file:///photo.jpg'});
     const onImageTaken = jest.fn();
 
     await takePicture({onImageTaken});
 
-    expect(onImageTaken).toHaveBeenCalledWith({path: 'file:///photo.jpg'});
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(onImageTaken).toHaveBeenCalledWith({uri: 'file:///photo.jpg'});
   });
 
   it('does nothing when the user cancels', async () => {
