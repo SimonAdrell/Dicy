@@ -21,7 +21,10 @@
     "addPlayerHeader": "Add a new player",
     "addNewPlayerPlaceHolder": "Name of player",
     "addNewPlayerSaveButton": "Add new player",
-    "pickPlayers": "Pick players"
+    "pickPlayers": "Pick players",
+    "nameRequired": "Enter a name",
+    "takePicture": "Take a picture",
+    "cardHint": "Tap to add to or remove from the game. Long press to delete."
   },
   "yatzyScreen": {
     "showWinner": "Show winner",
@@ -59,11 +62,21 @@
       "tower": "Tower",
       "chance": "Chance",
       "yatzy": "Yatzy"
-    }
+    },
+    "max": "Max: {{max}}",
+    "scoreTooHigh": "Enter a whole number, at most {{max}}",
+    "cellLabel": "{{player}}, {{category}}: {{value}}",
+    "cellEmpty": "empty",
+    "cellCrossedOut": "crossed out"
   },
   "gameScreen": {
     "tagLine": "No paper, no pen. Pick your variant, drop in your dice, keep score.",
-    "chooseGame": "Choose a game"
+    "chooseGame": "Choose a game",
+    "continueGame": "Continue game",
+    "replaceTitle": "Start a new game?",
+    "replaceMessage": "The game in progress will be discarded.",
+    "replaceConfirm": "Start new game",
+    "cancel": "Cancel"
   },
   "gameTypeItem": {
     "categories": "categories",
@@ -79,7 +92,8 @@
       "header": "Bonus score",
       "maxiYatzy": "Maxi Yatzy",
       "yatzy": "Yatzy"
-    }
+    },
+    "open": "Settings"
   },
   "camera": {
     "noPermissionTitle": "Camera access needed",

@@ -4,22 +4,21 @@ import {useTranslation} from 'react-i18next';
 import {
   bonusScoreKey,
   bonusScoreStorage,
-  DEFAULT_BONUS_SCORE,
 } from '@helpers/Storage/bonus/bonusScoreStorage';
 import {gameType} from '@helpers/Game/gameType';
+import {defaultBonusScore} from '@helpers/Game/gameRules';
 import {modalStyle} from '@styles/sharedStyle';
 import styles from './languageSettings.styles';
 
 type BonusInputProps = Readonly<{
   label: string;
   storage: ItemStorage<number>;
+  defaultValue: number;
 }>;
 
-function BonusInput({label, storage}: BonusInputProps) {
+function BonusInput({label, storage, defaultValue}: BonusInputProps) {
   const isDarkMode = useColorScheme() === 'dark';
-  const [text, setText] = useState(() =>
-    String(storage.get() ?? DEFAULT_BONUS_SCORE),
-  );
+  const [text, setText] = useState(() => String(storage.get() ?? defaultValue));
   const mStyle = modalStyle(isDarkMode);
 
   const commit = () => {
@@ -29,7 +28,7 @@ function BonusInput({label, storage}: BonusInputProps) {
       setText(String(parsed));
       return;
     }
-    setText(String(storage.get() ?? DEFAULT_BONUS_SCORE));
+    setText(String(storage.get() ?? defaultValue));
   };
 
   return (
@@ -51,6 +50,7 @@ function BonusInput({label, storage}: BonusInputProps) {
             {width: 80, marginBottom: 0, color: isDarkMode ? '#fff' : '#000'},
           ]}
           keyboardType="number-pad"
+          accessibilityLabel={label}
           maxLength={4}
           value={text}
           onChangeText={setText}
@@ -84,10 +84,12 @@ export function BonusScoreSettings(options: Readonly<ViewProps>) {
       <BonusInput
         label={t('settings.bonusScoreSettings.maxiYatzy')}
         storage={maxiStorage}
+        defaultValue={defaultBonusScore(gameType.maxiYatzy)}
       />
       <BonusInput
         label={t('settings.bonusScoreSettings.yatzy')}
         storage={yatzyStorage}
+        defaultValue={defaultBonusScore(gameType.yatzy)}
       />
     </View>
   );

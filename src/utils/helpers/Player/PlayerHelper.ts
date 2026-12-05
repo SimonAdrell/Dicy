@@ -3,7 +3,6 @@ import {PlayerScore} from '../Game/PlayerScore';
 import playerStorageHandler from '@helpers/Storage/player/playerHandler';
 import gameHelper from '@helpers/Game/gameHelper';
 import {gameType} from '../Game/gameType';
-import {TFunction} from 'i18next';
 import {Game} from '../Game/Game';
 import {Dispatch, SetStateAction} from 'react';
 
@@ -46,7 +45,6 @@ const playersInGame = (game: Game | undefined): PlayerDto[] =>
 const withGamePlayers = (
   game: Game | undefined,
   players: PlayerDto[],
-  t: TFunction<'translation', undefined>,
 ): Game => {
   const helper = gameHelper(game ? {...game} : undefined);
   if (!game) {
@@ -59,7 +57,6 @@ const withGamePlayers = (
       order: index,
       currentScore: 0,
     })),
-    t,
   );
   return helper.getGame();
 };
@@ -70,7 +67,6 @@ const isPlayerInGame = (game: Game | undefined, playerId: number): boolean =>
 const removePlayerFromGame = (
   game: Game | undefined,
   playerId: number,
-  t: TFunction<'translation', undefined>,
 ): Game | undefined => {
   if (!isPlayerInGame(game, playerId)) {
     return game;
@@ -78,28 +74,25 @@ const removePlayerFromGame = (
   return withGamePlayers(
     game,
     playersInGame(game).filter(p => p.playerId !== playerId),
-    t,
   );
 };
 
 const togglePlayerInGame = (
   game: Game | undefined,
   player: PlayerDto,
-  t: TFunction<'translation', undefined>,
 ): Game => {
   const without = playersInGame(game).filter(
     p => p.playerId !== player.playerId,
   );
   if (isPlayerInGame(game, player.playerId)) {
-    return withGamePlayers(game, without, t);
+    return withGamePlayers(game, without);
   }
-  return withGamePlayers(game, [...playersInGame(game), player], t);
+  return withGamePlayers(game, [...playersInGame(game), player]);
 };
 
 const submitNewPlayer = (
   playerName: string,
   imageUrl: string,
-  t: TFunction<'translation', undefined>,
   game: Game | undefined,
   setGame: Dispatch<SetStateAction<Game | undefined>>,
 ) => {
@@ -116,7 +109,7 @@ const submitNewPlayer = (
   };
   playerHandler.savePlayers([...players, player]);
   // Only the new player joins the game; the current selection is kept.
-  setGame(withGamePlayers(game, [...playersInGame(game), player], t));
+  setGame(withGamePlayers(game, [...playersInGame(game), player]));
 };
 
 export {

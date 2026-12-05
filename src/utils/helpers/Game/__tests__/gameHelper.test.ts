@@ -1,13 +1,7 @@
-import {TFunction} from 'i18next';
 import gameHelper from '../gameHelper';
 import {gameType} from '../gameType';
 import {PlayerDto} from '@components/players/playerObject';
 import {gameHelperType} from '../gameHelperType';
-
-const mockTranslate = ((str: string) => str) as unknown as TFunction<
-  'translation',
-  undefined
->;
 
 const makePlayer = (
   playerId: number,
@@ -25,7 +19,7 @@ const makePlayer = (
 function setupHelper(players: PlayerDto[]): gameHelperType {
   const helper = gameHelper(undefined);
   helper.generateNewGame(gameType.maxiYatzy);
-  helper.setPlayers(players, mockTranslate);
+  helper.setPlayers(players);
   return helper;
 }
 
@@ -126,7 +120,7 @@ describe('gameHelper – multiple players', () => {
 
     it('does not award the bonus when the upper total is below the limit', () => {
       const helper = setupHelper([a, b]);
-      // Maxi yatzy bonus limit is 75. 6 + 12 = 18 -> well below.
+      // Maxi yatzy bonus limit is 84. 6 + 12 = 18 -> well below.
       setUpper(helper, a.playerId, 0, 6);
       setUpper(helper, a.playerId, 1, 12);
       const playerA = helper
@@ -137,15 +131,44 @@ describe('gameHelper – multiple players', () => {
 
     it('awards the bonus once the upper total reaches the limit', () => {
       const helper = setupHelper([a, b]);
-      // Fill 6 upper rows at max for player A: 6+12+18+24+30+36 = 126 (>= 75).
+      // Fill 6 upper rows at max for player A: 6+12+18+24+30+36 = 126 (>= 84).
       [6, 12, 18, 24, 30, 36].forEach((s, i) =>
         setUpper(helper, a.playerId, i, s),
       );
       const playerA = helper
         .getGame()
         .players?.find(p => p.playerId === a.playerId);
-      // 126 + bonus 50 = 176.
-      expect(playerA?.currentScore).toBe(176);
+      // 126 + bonus 100 = 226.
+      expect(playerA?.currentScore).toBe(226);
+    });
+
+    it('puts the Maxi Yatzy bonus limit at 84', () => {
+      const helper = setupHelper([a, b]);
+      const total = () =>
+        helper.getGame().players?.find(p => p.playerId === a.playerId)
+          ?.currentScore;
+
+      // 5 + 24 + 30 + 24 = 83: one short.
+      setUpper(helper, a.playerId, 0, 5);
+      setUpper(helper, a.playerId, 3, 24);
+      setUpper(helper, a.playerId, 4, 30);
+      setUpper(helper, a.playerId, 5, 24);
+      expect(total()).toBe(83);
+
+      setUpper(helper, a.playerId, 0, 6);
+      expect(total()).toBe(84 + 100);
+    });
+
+    it('keeps the 5-dice Yatzy bonus at 50 for 63', () => {
+      const helper = gameHelper(undefined);
+      helper.generateNewGame(gameType.yatzy);
+      helper.setPlayers([a]);
+      // 3 + 6 + 9 + 12 + 15 + 18 = 63.
+      [3, 6, 9, 12, 15, 18].forEach((s, i) =>
+        setUpper(helper, a.playerId, i, s),
+      );
+
+      expect(helper.getGame().players?.[0].currentScore).toBe(63 + 50);
     });
 
     it('only the player who reached the limit gets the bonus', () => {
@@ -169,8 +192,8 @@ describe('gameHelper – multiple players', () => {
       const playerA = helper
         .getGame()
         .players?.find(p => p.playerId === a.playerId);
-      // 126 (upper) + 50 (bonus) + 12 (middle) = 188
-      expect(playerA?.currentScore).toBe(188);
+      // 126 (upper) + 100 (bonus) + 12 (middle) = 238
+      expect(playerA?.currentScore).toBe(238);
     });
 
     it("getPlayersUpperScore returns each player's upper total in player-iteration order", () => {
@@ -293,33 +316,33 @@ describe('gameHelper – 5-dice Yatzy categories', () => {
   const setupYatzy = () => {
     const helper = gameHelper(undefined);
     helper.generateNewGame(gameType.yatzy);
-    helper.setPlayers([makePlayer(0, 'P1', 0)], mockTranslate);
+    helper.setPlayers([makePlayer(0, 'P1', 0)]);
     return helper.getGame();
   };
   const topScoreOf = (
-    rows: {score: {name: string; topScore: number}}[] | undefined,
-    name: string,
-  ) => rows?.find(r => r.score.name === name)?.score.topScore;
+    rows: {score: {id: string; topScore: number}}[] | undefined,
+    id: string,
+  ) => rows?.find(r => r.score.id === id)?.score.topScore;
 
   it('has a full house and no full straight', () => {
-    const names = setupYatzy().middle?.map(r => r.score.name) ?? [];
+    const names = setupYatzy().middle?.map(r => r.score.id) ?? [];
 
-    expect(names).toContain('yatzyScreen.yatzy.fullHouse');
-    expect(names).not.toContain('yatzyScreen.yatzy.flStraight');
+    expect(names).toContain('fullHouse');
+    expect(names).not.toContain('flStraight');
     expect(names).toHaveLength(8);
   });
 
   it('uses the 5-dice maximums for chance and yatzy', () => {
     const game = setupYatzy();
 
-    expect(topScoreOf(game.middle, 'yatzyScreen.yatzy.chance')).toBe(30);
-    expect(topScoreOf(game.lower, 'yatzyScreen.yatzy.yatzy')).toBe(50);
+    expect(topScoreOf(game.middle, 'chance')).toBe(30);
+    expect(topScoreOf(game.lower, 'yatzy')).toBe(50);
   });
 
   it('keeps yatzy at 100 for Maxi Yatzy', () => {
     const game = setupHelper([makePlayer(0, 'P1', 0)]).getGame();
 
-    expect(topScoreOf(game.lower, 'yatzyScreen.yatzy.yatzy')).toBe(100);
+    expect(topScoreOf(game.lower, 'yatzy')).toBe(100);
   });
 });
 
@@ -327,7 +350,7 @@ describe('gameHelper – upper section maximums', () => {
   const upperMaximums = (type: gameType) => {
     const helper = gameHelper(undefined);
     helper.generateNewGame(type);
-    helper.setPlayers([makePlayer(0, 'A', 0)], mockTranslate);
+    helper.setPlayers([makePlayer(0, 'A', 0)]);
     return (helper.getGame().upper ?? []).map(row => row.score.topScore);
   };
 

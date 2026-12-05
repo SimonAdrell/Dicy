@@ -21,7 +21,10 @@
     "addPlayerHeader": "Lägg till ny spelare",
     "addNewPlayerPlaceHolder": "Namn",
     "addNewPlayerSaveButton": "Lägg till",
-    "pickPlayers": "Välj spelare"
+    "pickPlayers": "Välj spelare",
+    "nameRequired": "Ange ett namn",
+    "takePicture": "Ta en bild",
+    "cardHint": "Tryck för att lägga till i eller ta bort från spelet. Håll in för att ta bort spelaren."
   },
   "yatzyScreen": {
     "showWinner": "Visa vinnare",
@@ -59,11 +62,21 @@
       "tower": "Torn",
       "chance": "Chans",
       "yatzy": "Yatzy"
-    }
+    },
+    "max": "Max: {{max}}",
+    "scoreTooHigh": "Ange ett heltal, högst {{max}}",
+    "cellLabel": "{{player}}, {{category}}: {{value}}",
+    "cellEmpty": "tom",
+    "cellCrossedOut": "struken"
   },
   "gameScreen": {
     "tagLine": "Inget papper, ingen penna. Välj din variant, ta fram tärningarna, håll koll på poängen.",
-    "chooseGame": "Välj ett spel"
+    "chooseGame": "Välj ett spel",
+    "continueGame": "Fortsätt spelet",
+    "replaceTitle": "Starta ett nytt spel?",
+    "replaceMessage": "Det pågående spelet kommer att tas bort.",
+    "replaceConfirm": "Starta nytt spel",
+    "cancel": "Avbryt"
   },
   "gameTypeItem": {
     "categories": "kategorier",
@@ -79,7 +92,8 @@
       "header": "Bonuspoäng",
       "maxiYatzy": "Maxi Yatzy",
       "yatzy": "Yatzy"
-    }
+    },
+    "open": "Inställningar"
   },
   "camera": {
     "noPermissionTitle": "Kameraåtkomst behövs",

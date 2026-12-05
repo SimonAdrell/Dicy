@@ -20,7 +20,7 @@ const playerA: PlayerDto = {
   order: 0,
 };
 
-const onesScore: GameScore = {name: 'Ones', topScore: 6};
+const onesScore: GameScore = {id: 'ones', topScore: 6};
 const aliceCell: PlayerScore = {
   player: playerA,
   isRemoved: false,
@@ -92,5 +92,60 @@ describe('AddScoreModal — Android back button', () => {
 
     expect(onExit).toHaveBeenCalledWith(undefined, onesScore);
     expect(hideModal).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AddScoreModal — score validation', () => {
+  const saveWith = async (text: string) => {
+    const onExit = jest.fn();
+    await render(<AddScoreModal {...defaultProps} onExit={onExit} />);
+    await fireEvent.changeText(screen.getByTestId('scoreInput'), text);
+    await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+    return onExit;
+  };
+
+  it('accepts the highest score the category allows', async () => {
+    const onExit = await saveWith('6');
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({score: 6}),
+      onesScore,
+    );
+  });
+
+  it.each(['7', '55', '1.5', '-1', 'abc'])(
+    'refuses %s and keeps the dialog open',
+    async text => {
+      const onExit = await saveWith(text);
+
+      expect(onExit).not.toHaveBeenCalled();
+      expect(screen.getByTestId('scoreError')).toBeTruthy();
+    },
+  );
+
+  it('lets the score be corrected after an error', async () => {
+    const onExit = await saveWith('7');
+
+    await fireEvent.changeText(screen.getByTestId('scoreInput'), '4');
+    expect(screen.queryByTestId('scoreError')).toBeNull();
+    await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({score: 4}),
+      onesScore,
+    );
+  });
+
+  it('still allows crossing out whatever was typed', async () => {
+    const onExit = jest.fn();
+    await render(<AddScoreModal {...defaultProps} onExit={onExit} />);
+    await fireEvent.changeText(screen.getByTestId('scoreInput'), '99');
+    await fireEvent(screen.getByTestId('crossOutSwitch'), 'valueChange', true);
+    await fireEvent.press(screen.getByText('yatzyScreen.savePoints'));
+
+    expect(onExit).toHaveBeenCalledWith(
+      expect.objectContaining({isRemoved: true, score: undefined}),
+      onesScore,
+    );
   });
 });

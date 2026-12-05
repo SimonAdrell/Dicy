@@ -11,11 +11,10 @@ import SumRow from '@components/yatzy/maxiYatzySumRow';
 import {AddScoreModal} from '@components/yatzy/scoreModal';
 import BonusRow from '@components/yatzy/bonusRow';
 import playerStorageHandler from '@helpers/Storage/player/playerHandler';
-import gameHelper from '@helpers/Game/gameHelper';
+import gameHelper, {hasAnyScore} from '@helpers/Game/gameHelper';
 import {PlayerScore} from '@helpers/Game/PlayerScore';
 import {useGame} from '@helpers/Game/gameContext';
 import {GameScore} from '@helpers/Game/GameScore';
-import {Game} from '@helpers/Game/Game';
 import {PlayersScoreModal} from '@components/score/scoreModal';
 import {sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
 import styles from './YatzyScreen.styles';
@@ -32,16 +31,6 @@ function SectionLabel({label, hint}: Readonly<{label: string; hint?: string}>) {
       <Text style={styles.sectionLabelText}>{label}</Text>
       {hint ? <Text style={styles.sectionLabelHint}>{hint}</Text> : null}
     </View>
-  );
-}
-
-function hasAnyScore(game: Game | undefined): boolean {
-  return [
-    ...(game?.upper ?? []),
-    ...(game?.middle ?? []),
-    ...(game?.lower ?? []),
-  ].some(row =>
-    row.PlayerScore.some(ps => ps.isRemoved || ps.score !== undefined),
   );
 }
 
@@ -124,13 +113,13 @@ export default function YatzyScreen({navigation}: Props) {
       <ScrollView style={styles.board}>
         <SectionLabel
           label={t('yatzyScreen.upperSection')}
-          hint={t('yatzyScreen.bonusAtHint', {limit: game?.bonusLimit ?? 63})}
+          hint={t('yatzyScreen.bonusAtHint', {limit: game?.bonusLimit})}
         />
         {game?.upper?.map((element, index) => (
           <Row
             onPress={onRowPress}
             GameState={element}
-            key={element.score.name}
+            key={element.score.id}
             backgroundColor={index % 2 === 0 ? color1 : color2}
             doneCellStyle={
               index % 2 === 0 ? styles.doneCell1 : styles.doneCell2
@@ -148,7 +137,7 @@ export default function YatzyScreen({navigation}: Props) {
           <Row
             onPress={onRowPress}
             GameState={element}
-            key={element.score.name}
+            key={element.score.id}
             backgroundColor={index % 2 === 0 ? color1 : color2}
             doneCellStyle={
               index % 2 === 0 ? styles.doneCell1 : styles.doneCell2
@@ -164,7 +153,7 @@ export default function YatzyScreen({navigation}: Props) {
           <Row
             onPress={onRowPress}
             GameState={element}
-            key={element.score.name}
+            key={element.score.id}
             backgroundColor={index % 2 === 0 ? color2 : color1}
             doneCellStyle={
               index % 2 === 0 ? styles.doneCell1 : styles.doneCell2

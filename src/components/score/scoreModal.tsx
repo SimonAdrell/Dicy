@@ -81,12 +81,18 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
 
           <View style={mStyle.modalView}>
             <View style={mStyle.modalText}>
-              {playersTotalScore?.map((element, index) => {
-                const isWinner = index === 0;
+              {playersTotalScore?.map(element => {
+                // Players on the same score share a place.
+                const place =
+                  1 +
+                  playersTotalScore.filter(
+                    p => p.currentScore > element.currentScore,
+                  ).length;
+                const isWinner = place === 1;
                 return (
                   <ScoreModalPlayer
                     key={element.playerId.toString()}
-                    place={index + 1}
+                    place={place}
                     player={element}
                     style={[
                       mStyle.playerRow,

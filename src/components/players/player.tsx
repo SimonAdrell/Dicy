@@ -40,7 +40,7 @@ export default function Player(props: PlayerProps) {
     useState<boolean>(false);
 
   const togglePlayerToGame = () => {
-    setGame(togglePlayerInGame(game, props.playerDto, t));
+    setGame(togglePlayerInGame(game, props.playerDto));
   };
 
   const deletePlayer = () => {
@@ -49,7 +49,7 @@ export default function Player(props: PlayerProps) {
       .filter(p => p.playerId !== props.playerDto.playerId);
     setConfirmDialogVisible(false);
     // Drop the player from the game too, or they keep a column on the sheet.
-    setGame(removePlayerFromGame(game, props.playerDto.playerId, t));
+    setGame(removePlayerFromGame(game, props.playerDto.playerId));
     playerHandler.savePlayers(players);
   };
 
@@ -64,7 +64,10 @@ export default function Player(props: PlayerProps) {
           ? {...sStyle.itemSelected, borderColor: '#FFC700', borderWidth: 2}
           : {shadowColor: '#000', opacity: 0.7},
       ]}
-      key={props.playerDto.playerId}
+      accessibilityRole="button"
+      accessibilityLabel={props.playerDto.name}
+      accessibilityState={{selected: playerIsActiveGaming}}
+      accessibilityHint={t('player.cardHint')}
       onPress={() => {
         togglePlayerToGame();
       }}

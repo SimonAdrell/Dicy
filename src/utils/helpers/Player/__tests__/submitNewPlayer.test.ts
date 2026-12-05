@@ -1,12 +1,6 @@
-import {TFunction} from 'i18next';
 import {PlayerDto} from '@components/players/playerObject';
 import {Game} from '@helpers/Game/Game';
 import {submitNewPlayer, withGamePlayers} from '../PlayerHelper';
-
-const mockTranslate = ((s: string) => s) as unknown as TFunction<
-  'translation',
-  undefined
->;
 
 let mockStoredPlayers: PlayerDto[] = [];
 
@@ -31,7 +25,6 @@ describe('submitNewPlayer', () => {
     submitNewPlayer(
       'Alice',
       '',
-      mockTranslate,
       undefined,
       g => (game = typeof g === 'function' ? g(undefined) : g),
     );
@@ -45,9 +38,9 @@ describe('submitNewPlayer', () => {
     let game: Game | undefined;
     const setGame = (g: any) => (game = typeof g === 'function' ? g(game) : g);
 
-    submitNewPlayer('A', '', mockTranslate, undefined, setGame);
-    submitNewPlayer('B', '', mockTranslate, game, setGame);
-    submitNewPlayer('C', '', mockTranslate, game, setGame);
+    submitNewPlayer('A', '', undefined, setGame);
+    submitNewPlayer('B', '', game, setGame);
+    submitNewPlayer('C', '', game, setGame);
 
     expect(game?.players?.map(p => p.playerId)).toEqual([0, 1, 2]);
   });
@@ -56,9 +49,9 @@ describe('submitNewPlayer', () => {
     let game: Game | undefined;
     const setGame = (g: any) => (game = typeof g === 'function' ? g(game) : g);
 
-    submitNewPlayer('A', '', mockTranslate, undefined, setGame);
-    submitNewPlayer('B', '', mockTranslate, game, setGame);
-    submitNewPlayer('C', '', mockTranslate, game, setGame);
+    submitNewPlayer('A', '', undefined, setGame);
+    submitNewPlayer('B', '', game, setGame);
+    submitNewPlayer('C', '', game, setGame);
 
     const orders = game?.players?.map(p => p.order);
     expect(orders).toEqual([0, 1, 2]);
@@ -69,10 +62,10 @@ describe('submitNewPlayer', () => {
     let game: Game | undefined;
     const setGame = (g: any) => (game = typeof g === 'function' ? g(game) : g);
 
-    submitNewPlayer('A', '', mockTranslate, undefined, setGame);
+    submitNewPlayer('A', '', undefined, setGame);
     const firstSnapshot = {...game?.players?.[0]};
 
-    submitNewPlayer('B', '', mockTranslate, game, setGame);
+    submitNewPlayer('B', '', game, setGame);
     const aAfter = game?.players?.find(p => p.name === 'A');
 
     expect(aAfter?.playerId).toBe(firstSnapshot.playerId);
@@ -83,8 +76,8 @@ describe('submitNewPlayer', () => {
     let game: Game | undefined;
     const setGame = (g: any) => (game = typeof g === 'function' ? g(game) : g);
 
-    submitNewPlayer('A', '', mockTranslate, undefined, setGame);
-    submitNewPlayer('B', '', mockTranslate, game, setGame);
+    submitNewPlayer('A', '', undefined, setGame);
+    submitNewPlayer('B', '', game, setGame);
 
     const onesRow = game?.upper?.[0];
     expect(onesRow?.PlayerScore).toHaveLength(2);
@@ -114,7 +107,7 @@ describe('submitNewPlayer', () => {
       },
     ];
 
-    submitNewPlayer('New', '', mockTranslate, undefined, setGame);
+    submitNewPlayer('New', '', undefined, setGame);
 
     expect(game?.players?.map(p => p.name)).toEqual(['New']);
     expect(mockStoredPlayers.map(p => p.name)).toEqual(['Old1', 'Old2', 'New']);
@@ -137,9 +130,9 @@ describe('submitNewPlayer', () => {
       stored(2, 'Old3'),
     ];
     // Only Old2 is selected for the game.
-    game = withGamePlayers(undefined, [stored(1, 'Old2')], mockTranslate);
+    game = withGamePlayers(undefined, [stored(1, 'Old2')]);
 
-    submitNewPlayer('New', '', mockTranslate, game, setGame);
+    submitNewPlayer('New', '', game, setGame);
 
     expect(game?.players?.map(p => [p.name, p.order])).toEqual([
       ['Old2', 0],
@@ -157,7 +150,7 @@ describe('submitNewPlayer', () => {
       order: 0,
     };
 
-    const game = withGamePlayers(undefined, [scored], mockTranslate);
+    const game = withGamePlayers(undefined, [scored]);
 
     expect(game.players?.[0].currentScore).toBe(0);
     expect(scored.currentScore).toBe(42);

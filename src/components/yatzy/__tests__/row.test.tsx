@@ -1,5 +1,4 @@
 import {fireEvent, render} from '@testing-library/react-native';
-import {TFunction} from 'i18next';
 import Row from '../row';
 import gameHelper from '@helpers/Game/gameHelper';
 import {gameType} from '@helpers/Game/gameType';
@@ -8,14 +7,13 @@ import {GameState} from '@helpers/Game/GameState';
 import {GameScore} from '@helpers/Game/GameScore';
 import {PlayerScore} from '@helpers/Game/PlayerScore';
 
+const mockTranslate = jest.fn((str: string, _options?: object) => str);
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (str: string) => str,
+    t: mockTranslate,
     i18n: {changeLanguage: () => new Promise(() => {})},
   }),
 }));
-
-const t = ((s: string) => s) as unknown as TFunction<'translation', undefined>;
 
 const makePlayer = (
   playerId: number,
@@ -33,7 +31,7 @@ const makePlayer = (
 function setupOnesRow(players: PlayerDto[]): GameState {
   const helper = gameHelper(undefined);
   helper.generateNewGame(gameType.maxiYatzy);
-  helper.setPlayers(players, t);
+  helper.setPlayers(players);
   return (helper.getGame().upper ?? [])[0];
 }
 
@@ -80,7 +78,7 @@ describe('Row component – column to player mapping', () => {
     const playerB = makePlayer(1, 'B');
     const helper = gameHelper(undefined);
     helper.generateNewGame(gameType.maxiYatzy);
-    helper.setPlayers([playerA, playerB], t);
+    helper.setPlayers([playerA, playerB]);
 
     const before = (helper.getGame().upper ?? [])[0];
     const aCell = before.PlayerScore.find(
@@ -121,5 +119,48 @@ describe('Row component – column to player mapping', () => {
       onPress.mock.calls[onPress.mock.calls.length - 1];
     expect(lastCall[0].player.playerId).toBe(playerB.playerId);
     expect(lastCall[0].score).toBeUndefined();
+  });
+});
+
+describe('Row component – accessibility', () => {
+  it('describes each cell by player, category and value', async () => {
+    const helper = gameHelper(undefined);
+    helper.generateNewGame(gameType.maxiYatzy);
+    helper.setPlayers([makePlayer(0, 'A', 0), makePlayer(1, 'B', 1)]);
+    const ones = (helper.getGame().upper ?? [])[0];
+    helper
+      .scoreHandler()
+      .updatePlayerScore(ones.score, {...ones.PlayerScore[0], score: 4});
+    helper.scoreHandler().updatePlayerScore(ones.score, {
+      ...ones.PlayerScore[1],
+      isRemoved: true,
+    });
+
+    const {getAllByTestId} = await render(
+      <Row
+        GameState={(helper.getGame().upper ?? [])[0]}
+        backgroundColor=""
+        doneCellStyle={{}}
+        removedCellStyle={{}}
+        onPress={() => {}}
+      />,
+    );
+
+    // The mocked translator returns the key, so check what it was given.
+    const cells = getAllByTestId('scoreCell');
+    expect(cells.map(cell => cell.props.accessibilityRole)).toEqual([
+      'button',
+      'button',
+    ]);
+    expect(mockTranslate).toHaveBeenCalledWith('yatzyScreen.cellLabel', {
+      player: 'A',
+      category: 'yatzyScreen.yatzy.ones',
+      value: '4',
+    });
+    expect(mockTranslate).toHaveBeenCalledWith('yatzyScreen.cellLabel', {
+      player: 'B',
+      category: 'yatzyScreen.yatzy.ones',
+      value: 'yatzyScreen.cellCrossedOut',
+    });
   });
 });
