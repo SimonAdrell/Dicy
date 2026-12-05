@@ -10,25 +10,29 @@
     }
   },
   "navigation": {
-    "next": "Next"
+    "next": "Start game",
+    "back": "Back"
   },
   "player": {
     "missingPlayer": "Choose at least one player",
     "deletePlayerHeader": "Delete player",
     "message": "Delete this player? This can't be undone.",
-    "positive": "Delete player",
+    "positive": "Delete",
     "cancel": "Cancel",
     "addPlayerHeader": "Add a new player",
-    "addNewPlayerPlaceHolder": "Name of player",
-    "addNewPlayerSaveButton": "Add new player",
+    "addNewPlayerPlaceHolder": "Player name",
+    "addNewPlayerSaveButton": "Add player",
     "pickPlayers": "Pick players",
     "nameRequired": "Enter a name",
     "takePicture": "Take a picture",
-    "cardHint": "Tap to add to or remove from the game. Long press to delete.",
+    "cardHint": "Adds the player to this game or removes them. Long press deletes the player.",
     "messageInGame": "Delete this player? Their scores in the current game are deleted too. This can't be undone.",
     "removeFromGameTitle": "Remove {{name}} from the game?",
     "removeFromGameMessage": "Their scores on the score sheet will be cleared.",
-    "removeFromGameConfirm": "Remove"
+    "removeFromGameConfirm": "Remove",
+    "editPlayerHeader": "Edit player",
+    "editPlayerSaveButton": "Save",
+    "editPlayer": "Edit {{name}}"
   },
   "yatzyScreen": {
     "showWinner": "Show winner",
@@ -38,7 +42,7 @@
     "leaveConfirm": "Leave",
     "close": "Close",
     "crossOut": "Cross out",
-    "savePoints": "Save points",
+    "savePoints": "Save score",
     "upperSection": "Upper section",
     "combinations": "Combinations",
     "yatzySection": "Yatzy",
@@ -52,26 +56,33 @@
       "fours": "Fours",
       "fives": "Fives",
       "sixes": "Sixes",
-      "pair": "Pair",
-      "twoPair": "2 Pair",
-      "threePair": "3 Pair",
+      "pair": "One pair",
+      "twoPair": "Two pairs",
+      "threePair": "Three pairs",
       "threeOfAKind": "Three of a kind",
       "fourOfAKind": "Four of a kind",
       "fiveOfAKind": "Five of a kind",
       "smStraight": "Small straight",
-      "bgStraight": "Big straight",
+      "bgStraight": "Large straight",
       "flStraight": "Full straight",
       "fullHouse": "Full house",
       "castle": "Castle",
       "tower": "Tower",
       "chance": "Chance",
-      "yatzy": "Yatzy"
+      "yatzy": "Yatzy",
+      "maxiYatzy": "Maxi Yatzy"
     },
     "max": "Max: {{max}}",
     "scoreTooHigh": "Enter a whole number, at most {{max}}",
     "cellLabel": "{{player}}, {{category}}: {{value}}",
     "cellEmpty": "empty",
-    "cellCrossedOut": "crossed out"
+    "cellCrossedOut": "crossed out",
+    "showScores": "Scores",
+    "newGame": "New game",
+    "total": "Total",
+    "bonusEarnedLabel": "{{player}}, bonus: {{bonus}} points",
+    "bonusMissingLabel": "{{player}}, bonus: {{missing}} points to go",
+    "placeLabel": "Place {{place}}: {{player}}, {{score}} points"
   },
   "gameScreen": {
     "tagLine": "No paper, no pen. Pick your variant, drop in your dice, keep score.",
@@ -101,7 +112,7 @@
   },
   "camera": {
     "noPermissionTitle": "Camera access needed",
-    "noPermissionMessage": "Allow camera access in Settings to take a player picture.",
+    "noPermissionMessage": "Allow camera access in Settings to take a player picture. On older Android versions, storage access is needed too.",
     "openSettings": "Open Settings",
     "cancel": "Cancel",
     "notAvailable": "No camera is available on this device.",

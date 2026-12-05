@@ -15,6 +15,10 @@ import NextButton from '@components/shared/button';
 export type playersScoreModalProps = Readonly<{
   GameHelper: gameHelperType;
   visible: boolean;
+  /** The sheet is full: there is a winner to celebrate. */
+  finished?: boolean;
+  /** Shown as a "New game" button when given. */
+  onNewGame?: () => void;
   onExit: () => void;
 }>;
 
@@ -47,6 +51,8 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
     hasExited.current = false;
     confettiRef.current?.play(0);
   }, []);
+  // Mid-game this is only the standings: no confetti until there is a winner.
+  const celebrates = options.finished !== false;
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
   const mStyle = modalStyle(isDarkMode);
@@ -64,7 +70,7 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
         onModalWillHide={exitModal}
         onShow={onShow}>
         <View style={mStyle.centeredView}>
-          {animate && (
+          {animate && celebrates && (
             <View
               style={{
                 pointerEvents: 'none',
@@ -104,6 +110,12 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
                     key={element.playerId.toString()}
                     place={place}
                     player={element}
+                    accessible={true}
+                    accessibilityLabel={t('yatzyScreen.placeLabel', {
+                      place,
+                      player: element.name,
+                      score: element.currentScore,
+                    })}
                     style={[
                       mStyle.playerRow,
                       isWinner
@@ -114,6 +126,12 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
                 );
               })}
             </ScrollView>
+            {options.onNewGame && (
+              <NextButton
+                text={t('yatzyScreen.newGame')}
+                onPress={options.onNewGame}
+              />
+            )}
             <NextButton text={t('yatzyScreen.close')} onPress={exitModal} />
           </View>
         </View>

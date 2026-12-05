@@ -62,6 +62,66 @@ const withGamePlayers = (
   return helper.getGame();
 };
 
+/** A fresh game of the given type for the same players, with an empty sheet. */
+const newGameFor = (type: gameType, players: PlayerDto[] | undefined): Game => {
+  const helper = gameHelper(undefined);
+  helper.generateNewGame(type);
+  if (players?.length) {
+    helper.setPlayers(players.map(p => ({...p, currentScore: 0})));
+  }
+  return helper.getGame();
+};
+
+type PlayerDetails = Pick<PlayerDto, 'playerId' | 'name' | 'imageUrl'>;
+
+/** Returns the game with the player's name and picture replaced everywhere. */
+const withUpdatedPlayer = (
+  game: Game | undefined,
+  details: PlayerDetails,
+): Game | undefined => {
+  if (!game || !isPlayerInGame(game, details.playerId)) {
+    return game;
+  }
+  const patch = (player: PlayerDto): PlayerDto =>
+    player.playerId === details.playerId
+      ? {...player, name: details.name, imageUrl: details.imageUrl}
+      : player;
+  const rows = (section: Game['upper']) =>
+    section?.map(row => ({
+      ...row,
+      PlayerScore: row.PlayerScore.map(cell => ({
+        ...cell,
+        player: patch(cell.player),
+      })),
+    }));
+  return {
+    ...game,
+    players: game.players?.map(patch),
+    upper: rows(game.upper),
+    middle: rows(game.middle),
+    lower: rows(game.lower),
+  };
+};
+
+/** Saves a new name and picture for a stored player and the current game. */
+const updatePlayer = (
+  details: PlayerDetails,
+  game: Game | undefined,
+  setGame: Dispatch<SetStateAction<Game | undefined>>,
+) => {
+  const playerHandler = playerStorageHandler();
+  playerHandler.savePlayers(
+    playerHandler
+      .getPlayers()
+      .map(player =>
+        player.playerId === details.playerId
+          ? {...player, name: details.name, imageUrl: details.imageUrl}
+          : player,
+      ),
+  );
+  setGame(withUpdatedPlayer(game, details));
+};
+
 const isPlayerInGame = (game: Game | undefined, playerId: number): boolean =>
   game?.players?.some(p => p.playerId === playerId) ?? false;
 
@@ -122,4 +182,7 @@ export {
   removePlayerFromGame,
   togglePlayerInGame,
   withGamePlayers,
+  newGameFor,
+  updatePlayer,
+  withUpdatedPlayer,
 };

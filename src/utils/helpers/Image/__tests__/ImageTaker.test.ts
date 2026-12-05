@@ -74,8 +74,12 @@ describe('takePicture', () => {
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
-  it('explains and offers Settings when camera permission is denied', async () => {
-    openCamera.mockRejectedValueOnce(pickerError('E_NO_CAMERA_PERMISSION'));
+  it.each([
+    'E_NO_CAMERA_PERMISSION',
+    // Older Android versions also need storage access for the picture.
+    'E_NO_LIBRARY_PERMISSION',
+  ])('explains and offers Settings when %s is reported', async code => {
+    openCamera.mockRejectedValueOnce(pickerError(code));
     const openSettings = jest
       .spyOn(Linking, 'openSettings')
       .mockResolvedValue(undefined);

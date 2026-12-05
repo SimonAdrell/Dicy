@@ -26,6 +26,9 @@ const modalStyle = (isDarkMode: boolean) =>
       alignItems: 'center',
       marginTop: 0,
       width: 300,
+      // The parent stretches its children; without this the dialog sits to
+      // the left on screens wider than 360 dp.
+      alignSelf: 'center',
     },
     modalView: {
       // backgroundColor: isDarkMode ? '#5f5f5f' : '#F7F7F7',

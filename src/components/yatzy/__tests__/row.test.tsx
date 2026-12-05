@@ -164,3 +164,31 @@ describe('Row component – accessibility', () => {
     });
   });
 });
+
+describe('Row component – category name', () => {
+  const yatzyRow = (type: gameType): GameState => {
+    const helper = gameHelper(undefined);
+    helper.generateNewGame(type);
+    helper.setPlayers([makePlayer(0, 'A', 0)]);
+    return (helper.getGame().lower ?? [])[0];
+  };
+
+  it.each([
+    [gameType.maxiYatzy, 'yatzyScreen.yatzy.maxiYatzy'],
+    [gameType.yatzy, 'yatzyScreen.yatzy.yatzy'],
+    [undefined, 'yatzyScreen.yatzy.yatzy'],
+  ])('names the yatzy row for game type %s', async (type, label) => {
+    const {getByText} = await render(
+      <Row
+        GameState={yatzyRow(type ?? gameType.yatzy)}
+        gameType={type}
+        backgroundColor=""
+        doneCellStyle={{}}
+        removedCellStyle={{}}
+        onPress={() => {}}
+      />,
+    );
+
+    expect(getByText(label)).toBeTruthy();
+  });
+});

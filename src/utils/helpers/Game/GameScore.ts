@@ -1,3 +1,5 @@
+import {gameType} from './gameType';
+
 export type CategoryId =
   | 'ones'
   | 'twos'
@@ -30,8 +32,14 @@ export type GameScore = {
 };
 
 /** Translation key of a category's display name. */
-export const categoryLabelKey = (id: CategoryId) =>
-  `yatzyScreen.yatzy.${id}` as const;
+/**
+ * Translation key of a category. The six-of-a-kind row of Maxi Yatzy is
+ * called "Maxi Yatzy" on the sheet, so pass the game type where it is known.
+ */
+export const categoryLabelKey = (id: CategoryId, type?: gameType) =>
+  id === 'yatzy' && type === gameType.maxiYatzy
+    ? ('yatzyScreen.yatzy.maxiYatzy' as const)
+    : (`yatzyScreen.yatzy.${id}` as const);
 
 export function middleCategoriesMaxiYatzy(): GameScore[] {
   return [

@@ -9,12 +9,9 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import gameHelper, {
-  hasAnyScore,
-  isSheetComplete,
-} from '@helpers/Game/gameHelper';
+import {hasAnyScore, isSheetComplete} from '@helpers/Game/gameHelper';
 import {bonusLimit, categoryCount, diceCount} from '@helpers/Game/gameRules';
-import {sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
+import {newGameFor, sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
 import {gameType} from '@helpers/Game/gameType';
 import {useGame} from '@helpers/Game/gameContext';
 import GameTypeItem from '@components/game/gameTypeItem';
@@ -38,15 +35,8 @@ const GameScreen = ({navigation}: Props) => {
   const canResume = Boolean(game?.players?.length) && hasAnyScore(game);
 
   const startNewGame = (type: gameType) => {
-    const helper = gameHelper(undefined);
-    helper.generateNewGame(type);
     // The same people usually play again; the next screen can change them.
-    if (game?.players?.length) {
-      helper.setPlayers(
-        game.players.map(player => ({...player, currentScore: 0})),
-      );
-    }
-    setGame(helper.getGame());
+    setGame(newGameFor(type, game?.players));
     navigation.navigate('PlayerPicker');
   };
 

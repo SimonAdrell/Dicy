@@ -15,7 +15,10 @@ import {playerHasScore} from '@helpers/Game/gameHelper';
 import {
   removePlayerFromGame,
   togglePlayerInGame,
+  updatePlayer,
 } from '@helpers/Player/PlayerHelper';
+import Icon from '@react-native-vector-icons/material-design-icons/static';
+import {AddUserModal} from './addPlayerModal';
 import {useState} from 'react';
 import {ConfirmDialog} from 'react-native-simple-dialogs';
 import {useTranslation} from 'react-i18next';
@@ -40,6 +43,16 @@ export default function Player(props: PlayerProps) {
   const playerIsActiveGaming = playerInGame !== undefined;
   const [confirmDialogVisible, setConfirmDialogVisible] =
     useState<boolean>(false);
+  const [editVisible, setEditVisible] = useState(false);
+
+  const saveEdit = (name: string, imageUrl: string) => {
+    setEditVisible(false);
+    updatePlayer(
+      {playerId: props.playerDto.playerId, name, imageUrl},
+      game,
+      setGame,
+    );
+  };
 
   const hasScore = playerHasScore(game, props.playerDto.playerId);
 
@@ -102,6 +115,17 @@ export default function Player(props: PlayerProps) {
             alignItems: 'center',
             height: '100%',
           }}>
+          <TouchableOpacity
+            testID="editPlayer"
+            accessibilityRole="button"
+            accessibilityLabel={t('player.editPlayer', {
+              name: props.playerDto.name,
+            })}
+            hitSlop={10}
+            style={styles.editButton}
+            onPress={() => setEditVisible(true)}>
+            <Icon name="pencil" style={[styles.editIcon, sStyle.fontColor]} />
+          </TouchableOpacity>
           {playerInGame?.order !== undefined && (
             <View style={styles.orderBadge}>
               <Text style={styles.orderBadgeText}>
@@ -128,6 +152,15 @@ export default function Player(props: PlayerProps) {
           </View>
         </View>
       </TouchableOpacity>
+      <AddUserModal
+        visible={editVisible}
+        editing={{
+          name: props.playerDto.name,
+          imageUrl: props.playerDto.imageUrl,
+        }}
+        onSubmit={saveEdit}
+        onBackdropPress={() => setEditVisible(false)}
+      />
       {/* A sibling of the card, not a child: touches inside the dialog must
           not reach the card and toggle the player. */}
       <ConfirmDialog
@@ -166,6 +199,17 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#063b35',
   },
+  editButton: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    width: 28,
+    height: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1,
+  },
+  editIcon: {fontSize: 16, opacity: 0.7},
   orderBadge: {
     position: 'absolute',
     top: 6,

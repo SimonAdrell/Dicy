@@ -12,12 +12,15 @@ import {PlayerDto} from '../players/playerObject';
 import Modal from 'react-native-modal';
 import {PlayerScore} from '@helpers/Game/PlayerScore';
 import {categoryLabelKey, GameScore} from '@helpers/Game/GameScore';
+import {gameType} from '@helpers/Game/gameType';
 import {modalStyle, SharedStyle} from '@styles/sharedStyle';
 import {useTranslation} from 'react-i18next';
 import NextButton from '@components/shared/button';
 
 export type scoreModalProps = Readonly<{
   scoreToBeUpdated: GameScore | undefined;
+  /** Lets the Maxi Yatzy row be named correctly. */
+  gameType?: gameType;
   playerScore: PlayerScore | undefined;
   visible: boolean;
   players: PlayerDto[];
@@ -42,9 +45,10 @@ export function AddScoreModal(options: scoreModalProps) {
       setIsRemoved(false);
     }
   };
-  const [player, setPlayer] = useState<PlayerDto | undefined>(
-    getPlayer(options.playerScore?.player.playerId),
-  );
+  // Taken from the cell itself so the name and picture are there from the
+  // first frame; the stored player list only adds a newer picture.
+  const cellPlayer = options.playerScore?.player;
+  const player = getPlayer(cellPlayer?.playerId) ?? cellPlayer;
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput> | null>(
     null,
   );
@@ -53,7 +57,6 @@ export function AddScoreModal(options: scoreModalProps) {
 
   function clearModal() {
     setIsRemoved(false);
-    setPlayer(undefined);
     setScoreString('');
     setInvalidScore(false);
   }
@@ -73,7 +76,7 @@ export function AddScoreModal(options: scoreModalProps) {
   }
 
   const categoryName = options.scoreToBeUpdated
-    ? t(categoryLabelKey(options.scoreToBeUpdated.id))
+    ? t(categoryLabelKey(options.scoreToBeUpdated.id, options.gameType))
     : '';
   const max = options.scoreToBeUpdated?.topScore;
   const maxLabel = t('yatzyScreen.max', {max});
@@ -147,7 +150,6 @@ export function AddScoreModal(options: scoreModalProps) {
   const onModalShow = () => {
     hasExited.current = false;
     setModalShown(true);
-    setPlayer(getPlayer(options.playerScore?.player.playerId));
     if (options.playerScore?.score) {
       setScoreString(String(options.playerScore.score));
     }
@@ -218,6 +220,7 @@ export function AddScoreModal(options: scoreModalProps) {
               {!modalShown && (
                 <TextInput
                   testID="scoreInput"
+                  keyboardType="number-pad"
                   style={mstyle.textInput}
                   onChangeText={onScoreChange}
                 />

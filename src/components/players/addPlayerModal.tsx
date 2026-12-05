@@ -17,17 +17,38 @@ export type AddUserModalProps = Readonly<{
   visible: boolean;
   onSubmit: (playerName: string, imageUrl: string) => void;
   onBackdropPress: () => void;
+  /** Given when an existing player is edited instead of a new one added. */
+  editing?: Readonly<{name: string; imageUrl: string}>;
 }>;
 
 export function AddUserModal({
   visible,
   onSubmit,
   onBackdropPress,
+  editing,
 }: AddUserModalProps) {
   const {t} = useTranslation();
-  const [playerName, setPlayerName] = React.useState<string>('');
-  const [playerImage, setPlayerImage] = React.useState<string>('');
+  const [playerName, setPlayerName] = React.useState<string>(
+    editing?.name ?? '',
+  );
+  const [playerImage, setPlayerImage] = React.useState<string>(
+    editing?.imageUrl ?? '',
+  );
   const [nameMissing, setNameMissing] = React.useState(false);
+  // Each time the dialog opens: an edit starts from the player as saved, and
+  // an error from the last attempt is gone. A new player's draft is kept.
+  React.useEffect(() => {
+    if (!visible) {
+      return;
+    }
+    setNameMissing(false);
+    if (editing) {
+      setPlayerName(editing.name);
+      setPlayerImage(editing.imageUrl);
+    }
+    // Only when the dialog opens, not while the player types.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   const onNameChange = (name: string) => {
     setPlayerName(name);
     setNameMissing(false);
@@ -40,8 +61,10 @@ export function AddUserModal({
       return;
     }
     onSubmit(name, playerImage);
-    setPlayerName('');
-    setPlayerImage('');
+    if (!editing) {
+      setPlayerName('');
+      setPlayerImage('');
+    }
   };
   const onAvatarChange = (image: takenImage) => {
     setPlayerImage(image.uri);
@@ -60,7 +83,11 @@ export function AddUserModal({
         onBackButtonPress={onBackdropPress}>
         <View style={mstyle.centeredView}>
           <View style={mstyle.modalView}>
-            <Text style={mstyle.modalText}>{t('player.addPlayerHeader')}</Text>
+            <Text style={mstyle.modalText}>
+              {t(
+                editing ? 'player.editPlayerHeader' : 'player.addPlayerHeader',
+              )}
+            </Text>
             <View style={mstyle.modalText}>
               {/* The modal content unmounts while hidden, so hand the kept
                   picture back or the preview and what gets saved disagree. */}
@@ -68,6 +95,10 @@ export function AddUserModal({
                 onChange={onAvatarChange}
                 source={playerImage ? {uri: playerImage} : undefined}
               />
+              {/* The avatar is the camera button; say so. */}
+              <Text style={mstyle.tinyModalText}>
+                {t('player.takePicture')}
+              </Text>
             </View>
             <View style={mstyle.formView}>
               <TextInput
@@ -92,7 +123,11 @@ export function AddUserModal({
             <View style={mstyle.saveView}>
               <NextButton
                 onPress={onSavePress}
-                text={t('player.addNewPlayerSaveButton')}
+                text={t(
+                  editing
+                    ? 'player.editPlayerSaveButton'
+                    : 'player.addNewPlayerSaveButton',
+                )}
               />
             </View>
           </View>

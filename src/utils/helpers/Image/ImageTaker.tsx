@@ -9,7 +9,12 @@ export type pickPictureProps = {
 
 // Error codes rejected by react-native-image-crop-picker (iOS and Android).
 const CANCELLED = 'E_PICKER_CANCELLED';
-const NO_CAMERA_PERMISSION = 'E_NO_CAMERA_PERMISSION';
+// Android 10 and older also ask for storage access before the camera opens;
+// denying that is reported as a missing "library" permission.
+const NO_PERMISSION = new Set([
+  'E_NO_CAMERA_PERMISSION',
+  'E_NO_LIBRARY_PERMISSION',
+]);
 const NO_CAMERA = new Set([
   'E_CAMERA_IS_NOT_AVAILABLE',
   'E_PICKER_CANNOT_RUN_CAMERA_ON_SIMULATOR',
@@ -28,7 +33,7 @@ export const handleCameraError = (error: unknown) => {
     return;
   }
 
-  if (code === NO_CAMERA_PERMISSION) {
+  if (code !== undefined && NO_PERMISSION.has(code)) {
     Alert.alert(
       i18n.t('camera.noPermissionTitle'),
       i18n.t('camera.noPermissionMessage'),
