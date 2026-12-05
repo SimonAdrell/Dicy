@@ -33,6 +33,12 @@ Two ways to fire it:
 
 It does **not** run on push or on regular PR open/update.
 
+Emulator jobs run one at a time (they all replace the same
+`ci-smoke-latest` prerelease): a second run builds its APK straight away,
+but its emulator job waits for the first run's to finish. GitHub keeps
+only one waiting job per group, so with three runs at once the middle one's
+emulator job is cancelled: re-add the label for it.
+
 ### Where the verdict surfaces
 
 Three independent surfaces, in order of resilience:
@@ -72,13 +78,25 @@ and passes if the process is still alive 25 s later with no crash report.
 
 - Trigger: `ios-smoke-test` PR label (same label mechanics as `smoke-test`
   above), or `workflow_dispatch` once the workflow is on `main`.
-- If `pod install` changes `ios/Podfile.lock`, the job commits it back to
-  the PR branch, so `git pull` afterwards.
+- Two jobs. The macOS build job (`smoke-test`) runs all third-party code
+  with a read-only token and builds the PR's head commit. The `publish` job
+  holds the write token and only reads the files the build job uploaded.
+  A FAIL verdict makes the build job, and so the run, red.
+- If `pod install` changes `ios/Podfile.lock`, the `publish` job commits it
+  back to the PR branch once the build has finished, so `git pull`
+  afterwards. If the branch got newer commits in the meantime nothing is
+  pushed; the PR comment says so, and the file is in the run artifacts.
 - Verdict: job summary, PR comment, and the `ci-ios-smoke-latest`
   prerelease (`screen.png`, `sim.log`, `crash.txt`, `xcodebuild.log`,
-  `Podfile.lock`), downloadable without auth.
-- `Gemfile.lock` says `BUNDLED WITH 1.17.2`, which crashes on Ruby >= 3.2;
-  the workflow sets `BUNDLER_VERSION` to the runner's bundler.
+  `verdict.txt`, `Podfile.lock`), downloadable without auth.
+- PRs from forks build their own code, but get no PR comment, prerelease
+  or `Podfile.lock` commit (their token is read-only): read the job summary
+  and the run artifacts instead.
+- `publish` jobs run one at a time, because they share the prerelease and
+  may push to the same branch. Builds still run in parallel.
+- The workflow sets `BUNDLER_VERSION` to the runner's own bundler, so the
+  `BUNDLED WITH` version in `Gemfile.lock` never makes it switch to one the
+  runner's Ruby cannot run (1.17.2 used to crash on Ruby >= 3.2).
 
 ## Linting — run this before pushing
 
