@@ -121,6 +121,29 @@ describe('currentGameStorage', () => {
     expect(loadCurrentGame([])).toEqual(game);
   });
 
+  it('treats a damaged saved game as no game', () => {
+    saveCurrentGame(gameInProgress());
+    const stored = JSON.parse(rawStore().getString('currentGame') ?? '{}');
+    const plant = (change: object) =>
+      rawStore().set('currentGame', JSON.stringify({...stored, ...change}));
+
+    plant({});
+    expect(loadCurrentGame([])).toBeDefined();
+
+    // A sheet without its upper section cannot be scored.
+    plant({upper: undefined});
+    expect(loadCurrentGame([])).toBeUndefined();
+
+    plant({bonusScore: undefined});
+    expect(loadCurrentGame([])).toBeUndefined();
+
+    plant({bonusLimit: 'many'});
+    expect(loadCurrentGame([])).toBeUndefined();
+
+    plant({state: 'unknown'});
+    expect(loadCurrentGame([])).toBeUndefined();
+  });
+
   it('forgets the game when cleared or saved as undefined', () => {
     saveCurrentGame(gameInProgress());
     clearCurrentGame();

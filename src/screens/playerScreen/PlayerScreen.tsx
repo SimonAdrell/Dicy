@@ -29,7 +29,7 @@ export default function PlayerScreen({navigation}: Props) {
   const isDarkMode = colorScheme === 'dark';
   const sStyle = SharedStyle(isDarkMode);
 
-  const [players, setPlayers] = useState<Array<PlayerDto>>(
+  const [players, setPlayers] = useState<Array<PlayerDto>>(() =>
     playerHandler.getPlayers(),
   );
   useEffect(() => {

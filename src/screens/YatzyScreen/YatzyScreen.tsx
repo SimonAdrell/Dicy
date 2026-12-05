@@ -38,7 +38,9 @@ export default function YatzyScreen({navigation}: Props) {
   useKeepAwake();
   const {t} = useTranslation();
   const playerHandler = playerStorageHandler();
-  const [players] = useState<Array<PlayerDto>>(playerHandler.getPlayers());
+  const [players] = useState<Array<PlayerDto>>(() =>
+    playerHandler.getPlayers(),
+  );
   const {game, setGame} = useGame();
 
   // Leaving the sheet lets the player picker rebuild it, which wipes the

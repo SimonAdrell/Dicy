@@ -9,7 +9,10 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import gameHelper, {hasAnyScore} from '@helpers/Game/gameHelper';
+import gameHelper, {
+  hasAnyScore,
+  isSheetComplete,
+} from '@helpers/Game/gameHelper';
 import {bonusLimit, categoryCount, diceCount} from '@helpers/Game/gameRules';
 import {sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
 import {gameType} from '@helpers/Game/gameType';
@@ -42,7 +45,8 @@ const GameScreen = ({navigation}: Props) => {
   };
 
   const save = (type: gameType) => {
-    if (!canResume) {
+    // A finished sheet has nothing left to lose.
+    if (!canResume || isSheetComplete(game)) {
       startNewGame(type);
       return;
     }

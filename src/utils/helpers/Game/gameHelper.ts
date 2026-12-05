@@ -30,6 +30,23 @@ export const hasAnyScore = (game: Game | undefined): boolean =>
     row.PlayerScore.some(ps => ps.isRemoved || ps.score !== undefined),
   );
 
+/** True once every cell has a score or is crossed out. */
+export const isSheetComplete = (game: Game | undefined): boolean => {
+  const rows = [
+    ...(game?.upper ?? []),
+    ...(game?.middle ?? []),
+    ...(game?.lower ?? []),
+  ];
+  return (
+    rows.length > 0 &&
+    rows.every(
+      row =>
+        row.PlayerScore.length > 0 &&
+        row.PlayerScore.every(ps => ps.isRemoved || ps.score !== undefined),
+    )
+  );
+};
+
 const generateGameState = (
   names: Array<GameScore>,
   players: Array<PlayerDto>,

@@ -1,5 +1,5 @@
-import {fireEvent, render, screen} from '@testing-library/react-native';
-import {Alert} from 'react-native';
+import {act, fireEvent, render, screen} from '@testing-library/react-native';
+import {Alert, AlertButton} from 'react-native';
 import GameScreen from '../gameScreen';
 import {GameProvider} from '@helpers/Game/gameContext';
 import gameHelper from '@helpers/Game/gameHelper';
@@ -24,7 +24,13 @@ const makePlayer = (playerId: number, name: string): PlayerDto => ({
 });
 
 /** Saves a Yatzy game for Alice and Bob, as an earlier run of the app would. */
-function saveGame({withScore}: {withScore: boolean}) {
+function saveGame({
+  withScore,
+  finished = false,
+}: {
+  withScore: boolean;
+  finished?: boolean;
+}) {
   const helper = gameHelper(undefined);
   helper.generateNewGame(gameType.yatzy);
   helper.setPlayers([makePlayer(0, 'Alice'), makePlayer(1, 'Bob')]);
@@ -33,6 +39,16 @@ function saveGame({withScore}: {withScore: boolean}) {
     helper
       .scoreHandler()
       .updatePlayerScore(ones.score, {...ones.PlayerScore[0], score: 3});
+  }
+  if (finished) {
+    const game = helper.getGame();
+    [...(game.upper ?? []), ...(game.middle ?? []), ...(game.lower ?? [])]
+      .flatMap(row => row.PlayerScore.map(cell => ({row, cell})))
+      .forEach(({row, cell}) =>
+        helper
+          .scoreHandler()
+          .updatePlayerScore(row.score, {...cell, isRemoved: true}),
+      );
   }
   saveCurrentGame(helper.getGame());
 }
@@ -99,11 +115,31 @@ describe('GameScreen', () => {
     expect(alert).toHaveBeenCalledTimes(1);
     expect(navigate).not.toHaveBeenCalled();
     expect(loadCurrentGame([])?.gameType).toBe(gameType.yatzy);
+  });
 
-    const buttons = alert.mock.calls[0][2] ?? [];
-    await fireEvent.press(screen.getByTestId('continueGame'));
-    navigate.mockClear();
-    buttons.find((b: {style?: string}) => b.style === 'cancel')?.onPress?.();
-    expect(navigate).not.toHaveBeenCalled();
+  it('replaces the saved game once the player confirms', async () => {
+    saveGame({withScore: true});
+    const navigate = await renderGameScreen();
+    await fireEvent.press(screen.getByText('gameType.maxiYatzy.name'));
+
+    const buttons: AlertButton[] = alert.mock.calls[0][2] ?? [];
+    const confirm = buttons.find(b => b.style === 'destructive');
+    expect(confirm?.text).toBe('gameScreen.replaceConfirm');
+    await act(async () => confirm?.onPress?.());
+
+    expect(navigate).toHaveBeenCalledWith('PlayerPicker');
+    expect(loadCurrentGame([])?.gameType).toBe(gameType.maxiYatzy);
+    expect(screen.queryByTestId('continueGame')).toBeNull();
+  });
+
+  it('does not ask when the saved sheet is finished', async () => {
+    saveGame({withScore: true, finished: true});
+    const navigate = await renderGameScreen();
+
+    expect(screen.getByTestId('continueGame')).toBeTruthy();
+    await fireEvent.press(screen.getByText('gameType.maxiYatzy.name'));
+
+    expect(alert).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('PlayerPicker');
   });
 });

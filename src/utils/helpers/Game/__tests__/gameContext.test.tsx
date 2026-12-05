@@ -1,5 +1,6 @@
 import {fireEvent, render, screen} from '@testing-library/react-native';
 import {Text} from 'react-native';
+import {createMMKV} from 'react-native-mmkv';
 import {GameProvider, useGame} from '../gameContext';
 import gameHelper from '../gameHelper';
 import {gameType} from '../gameType';
@@ -7,6 +8,14 @@ import {
   loadCurrentGame,
   saveCurrentGame,
 } from '@helpers/Storage/game/currentGameStorage';
+
+// Share one in-memory MMKV store so the tests can plant what an earlier or
+// later version of the app left behind (see currentGameStorage.test.ts).
+jest.mock('react-native-mmkv', () => {
+  const actual = jest.requireActual('react-native-mmkv');
+  const shared = actual.createMMKV();
+  return {...actual, createMMKV: () => shared};
+});
 
 function Probe() {
   const {game, setGame} = useGame();
@@ -57,5 +66,25 @@ describe('GameProvider', () => {
 
     await fireEvent.press(screen.getByTestId('stop'));
     expect(loadCurrentGame([])).toBeUndefined();
+  });
+
+  it('leaves a saved game it cannot read where it is', async () => {
+    const fromNewerVersion = JSON.stringify({version: 99});
+    createMMKV().set('currentGame', fromNewerVersion);
+
+    await renderProbe();
+
+    expect(screen.getByTestId('type').props.children).toBe('none');
+    expect(createMMKV().getString('currentGame')).toBe(fromNewerVersion);
+  });
+
+  it('starts without a game when the saved players cannot be read', async () => {
+    saveCurrentGame(gameHelper(undefined).generateNewGame(gameType.yatzy));
+    createMMKV().set('players', '{not json');
+
+    await renderProbe();
+
+    expect(screen.getByTestId('type').props.children).toBe('none');
+    createMMKV().remove('players');
   });
 });

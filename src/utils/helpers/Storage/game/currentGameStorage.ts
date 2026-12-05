@@ -86,8 +86,19 @@ const fromStored = (
 ): Game | undefined => {
   if (
     saved?.version !== VERSION ||
-    !Object.values(gameType).includes(saved.gameType)
+    !Object.values(gameType).includes(saved.gameType) ||
+    !Object.values(state).includes(saved.state) ||
+    validScore(saved.bonusScore) === undefined ||
+    validScore(saved.bonusLimit) === undefined
   ) {
+    return undefined;
+  }
+  // The three sections are written together, so a sheet with only some of
+  // them is damaged.
+  const sections = [saved.upper, saved.middle, saved.lower].filter(
+    Array.isArray,
+  ).length;
+  if (sections !== 0 && sections !== 3) {
     return undefined;
   }
   const players = Array.isArray(saved.players)

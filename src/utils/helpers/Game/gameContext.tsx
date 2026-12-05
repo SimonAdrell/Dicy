@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {Game} from './Game';
@@ -31,12 +32,25 @@ function useGame(): GameContextType {
   return context;
 }
 
+const loadSavedGame = (): Game | undefined => {
+  try {
+    return loadCurrentGame(playerStorageHandler().getPlayers());
+  } catch {
+    return undefined;
+  }
+};
+
 const GameProvider = (props: {children: ReactNode}): ReactElement => {
   // The game is kept on the device so it survives the app being closed.
-  const [game, setGame] = useState<Game | undefined>(() =>
-    loadCurrentGame(playerStorageHandler().getPlayers()),
-  );
+  const [game, setGame] = useState<Game | undefined>(loadSavedGame);
+  const loaded = useRef(false);
   useEffect(() => {
+    // Nothing has changed on the first run. Skipping it also leaves a saved
+    // game this version could not read where it is.
+    if (!loaded.current) {
+      loaded.current = true;
+      return;
+    }
     saveCurrentGame(game);
   }, [game]);
   const value = useMemo(() => ({game, setGame}), [game]);

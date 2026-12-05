@@ -95,8 +95,8 @@ the release build is signed with the debug key: fine for the smoke test, not
 publishable.
 
 Release builds do not request the `INTERNET` permission (the app is offline);
-debug builds add it in `android/app/src/debug/AndroidManifest.xml` so Metro
-works. If a release build crashes with a missing class, add a keep rule to
+debug builds add it in `android/app/src/debug/` and
+`android/app/src/debugOptimized/` so Metro works. If a release build crashes with a missing class, add a keep rule to
 `android/app/proguard-rules.pro`.
 
 ## Splash Screen
