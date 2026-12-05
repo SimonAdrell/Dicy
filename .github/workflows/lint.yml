@@ -5,10 +5,16 @@ on:
   push:
     branches: [main]
 
+# A newer push to the same PR makes the older run pointless.
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     name: ESLint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
 
