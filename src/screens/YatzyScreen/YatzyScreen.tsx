@@ -1,6 +1,15 @@
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {usePreventRemove} from '@react-navigation/native';
-import {Alert, ScrollView, Text, useColorScheme, View} from 'react-native';
+import {
+  Alert,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Icon from '@react-native-vector-icons/material-design-icons/static';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {RootStackParamList} from '../../../App';
 import {useState} from 'react';
@@ -10,14 +19,18 @@ import Row from '@components/yatzy/row';
 import SumRow from '@components/yatzy/maxiYatzySumRow';
 import {AddScoreModal} from '@components/yatzy/scoreModal';
 import BonusRow from '@components/yatzy/bonusRow';
+import TotalRow from '@components/yatzy/totalRow';
 import playerStorageHandler from '@helpers/Storage/player/playerHandler';
-import gameHelper from '@helpers/Game/gameHelper';
+import gameHelper, {
+  hasAnyScore,
+  isSheetComplete,
+} from '@helpers/Game/gameHelper';
 import {PlayerScore} from '@helpers/Game/PlayerScore';
 import {useGame} from '@helpers/Game/gameContext';
 import {GameScore} from '@helpers/Game/GameScore';
-import {Game} from '@helpers/Game/Game';
 import {PlayersScoreModal} from '@components/score/scoreModal';
-import {sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
+import {newGameFor, sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
+import {LABEL_WIDTH, MIN_CELL_WIDTH} from '@styles/yatzyStyle/yatzyStyle';
 import styles from './YatzyScreen.styles';
 import NextButton from '@components/shared/button';
 import {useTranslation} from 'react-i18next';
@@ -25,6 +38,8 @@ import {SharedStyle} from '@styles/sharedStyle';
 import {useKeepAwake} from '@sayem314/react-native-keep-awake';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Yatzy'>;
+
+const SCREEN_PADDING = 10;
 
 function SectionLabel({label, hint}: Readonly<{label: string; hint?: string}>) {
   return (
@@ -35,25 +50,17 @@ function SectionLabel({label, hint}: Readonly<{label: string; hint?: string}>) {
   );
 }
 
-function hasAnyScore(game: Game | undefined): boolean {
-  return [
-    ...(game?.upper ?? []),
-    ...(game?.middle ?? []),
-    ...(game?.lower ?? []),
-  ].some(row =>
-    row.PlayerScore.some(ps => ps.isRemoved || ps.score !== undefined),
-  );
-}
-
 export default function YatzyScreen({navigation}: Props) {
   useKeepAwake();
   const {t} = useTranslation();
   const playerHandler = playerStorageHandler();
-  const [players] = useState<Array<PlayerDto>>(playerHandler.getPlayers());
-  const {game} = useGame();
+  const [players] = useState<Array<PlayerDto>>(() =>
+    playerHandler.getPlayers(),
+  );
+  const {game, setGame} = useGame();
 
-  // Leaving the sheet lets the player picker rebuild it, which wipes the
-  // scores, so ask first once anything has been entered.
+  // The game is saved, so nothing is lost by leaving; the question only
+  // guards against leaving a game in progress by accident.
   usePreventRemove(hasAnyScore(game), ({data}) => {
     Alert.alert(t('yatzyScreen.leaveTitle'), t('yatzyScreen.leaveMessage'), [
       {text: t('yatzyScreen.leaveStay'), style: 'cancel'},
@@ -76,26 +83,46 @@ export default function YatzyScreen({navigation}: Props) {
   ) => {
     setCurrentPlayerScore(playerScore);
     setCurrentGameScore(scoreToBeUpdated);
-    setScoreModalVisible(prev => !prev);
+    setScoreModalVisible(true);
   };
 
-  let gamingHelper = gameHelper(game);
+  const gamingHelper = gameHelper(game);
 
   const updateGame = (
     playerScore: PlayerScore | undefined,
     scoreToBeUpdated: GameScore | undefined,
   ) => {
-    setScoreModalVisible(prev => !prev);
+    setScoreModalVisible(false);
     if (playerScore === undefined) {
       return;
     }
     if (scoreToBeUpdated === undefined) {
       return;
     }
-    gamingHelper
-      .scoreHandler()
-      .updatePlayerScore(scoreToBeUpdated, playerScore);
+    setGame(
+      gamingHelper
+        .scoreHandler()
+        .updatePlayerScore(scoreToBeUpdated, playerScore),
+    );
   };
+
+  const finished = isSheetComplete(game);
+
+  // Same game type and players again, on an empty sheet.
+  const startNextGame = () => {
+    if (!game) {
+      return;
+    }
+    setTotalVisibility(false);
+    setGame(newGameFor(game.gameType, game.players));
+  };
+
+  // With many players the columns would get too narrow to tap, so from
+  // there on the sheet keeps its column width and scrolls sideways.
+  const {width: windowWidth} = useWindowDimensions();
+  const sheetMinWidth =
+    LABEL_WIDTH + (game?.players?.length ?? 0) * MIN_CELL_WIDTH;
+  const scrollsSideways = sheetMinWidth > windowWidth - 2 * SCREEN_PADDING;
 
   const color1 = '#FFF';
   const color2 = '#F1F3F9';
@@ -104,15 +131,30 @@ export default function YatzyScreen({navigation}: Props) {
   const isDarkMode = colorScheme === 'dark';
   const sStyle = SharedStyle(isDarkMode);
 
-  return (
-    <SafeAreaView style={[styles.container, sStyle.containerBackground]}>
+  const sheet = (
+    <>
       <View style={styles.headerRow}>
-        <View style={styles.title} />
+        <View style={styles.title}>
+          <TouchableOpacity
+            testID="sheetBack"
+            accessibilityRole="button"
+            accessibilityLabel={t('navigation.back')}
+            hitSlop={8}
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}>
+            <Icon
+              name="chevron-left"
+              style={[styles.backIcon, sStyle.onContainer]}
+            />
+          </TouchableOpacity>
+        </View>
         {game?.players &&
           [...game.players].sort(sortPlayersByOrder).map(player => (
             <View key={player.playerId} style={styles.player}>
               <Avatar imageHeight={40} src={player.imageUrl} />
-              <Text style={[styles.playerName, sStyle.onContainer]}>
+              <Text
+                style={[styles.playerName, sStyle.onContainer]}
+                numberOfLines={1}>
                 {player.name}
               </Text>
             </View>
@@ -122,13 +164,14 @@ export default function YatzyScreen({navigation}: Props) {
       <ScrollView style={styles.board}>
         <SectionLabel
           label={t('yatzyScreen.upperSection')}
-          hint={t('yatzyScreen.bonusAtHint', {limit: game?.bonusLimit ?? 63})}
+          hint={t('yatzyScreen.bonusAtHint', {limit: game?.bonusLimit})}
         />
         {game?.upper?.map((element, index) => (
           <Row
             onPress={onRowPress}
             GameState={element}
-            key={element.score.name}
+            gameType={game.gameType}
+            key={element.score.id}
             backgroundColor={index % 2 === 0 ? color1 : color2}
             doneCellStyle={
               index % 2 === 0 ? styles.doneCell1 : styles.doneCell2
@@ -146,7 +189,8 @@ export default function YatzyScreen({navigation}: Props) {
           <Row
             onPress={onRowPress}
             GameState={element}
-            key={element.score.name}
+            gameType={game.gameType}
+            key={element.score.id}
             backgroundColor={index % 2 === 0 ? color1 : color2}
             doneCellStyle={
               index % 2 === 0 ? styles.doneCell1 : styles.doneCell2
@@ -162,7 +206,8 @@ export default function YatzyScreen({navigation}: Props) {
           <Row
             onPress={onRowPress}
             GameState={element}
-            key={element.score.name}
+            gameType={game.gameType}
+            key={element.score.id}
             backgroundColor={index % 2 === 0 ? color2 : color1}
             doneCellStyle={
               index % 2 === 0 ? styles.doneCell1 : styles.doneCell2
@@ -172,16 +217,30 @@ export default function YatzyScreen({navigation}: Props) {
             }
           />
         ))}
+        <TotalRow players={game?.players ?? []} backgroundColor="#fff8f1" />
       </ScrollView>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={[styles.container, sStyle.containerBackground]}>
+      {scrollsSideways ? (
+        <ScrollView horizontal={true} style={styles.sheetArea}>
+          <View style={{width: sheetMinWidth}}>{sheet}</View>
+        </ScrollView>
+      ) : (
+        <View style={styles.sheetArea}>{sheet}</View>
+      )}
 
       <NextButton
-        text={t('yatzyScreen.showWinner')}
+        text={t(finished ? 'yatzyScreen.showWinner' : 'yatzyScreen.showScores')}
         onPress={() => setTotalVisibility(!totalVisibility)}
       />
 
       <AddScoreModal
         players={players}
         scoreToBeUpdated={currentGameScore}
+        gameType={game?.gameType}
         playerScore={currentPlayerScore}
         visible={scoreModalVisible}
         onExit={updateGame}
@@ -190,6 +249,8 @@ export default function YatzyScreen({navigation}: Props) {
       <PlayersScoreModal
         GameHelper={gamingHelper}
         visible={totalVisibility}
+        finished={finished}
+        onNewGame={finished ? startNextGame : undefined}
         onExit={() => setTotalVisibility(false)}
       />
     </SafeAreaView>

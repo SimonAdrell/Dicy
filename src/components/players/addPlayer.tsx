@@ -18,13 +18,14 @@ const AddNewPlayer = (options: AddNewPlayerProps) => {
 
   const submitPlayer = (playerName: string, imageUrl: string) => {
     setModalVisible(false);
-    submitNewPlayer(playerName, imageUrl, t, game, setGame);
+    submitNewPlayer(playerName, imageUrl, game, setGame);
   };
 
   const playerStyle = style(isDarkMode);
   return (
     <Pressable
       testID="addPlayer.Plus"
+      accessibilityRole="button"
       style={[style(isDarkMode).container]}
       {...options}
       onPress={() => setModalVisible(true)}>

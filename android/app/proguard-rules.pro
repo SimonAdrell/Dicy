@@ -8,3 +8,13 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# react-native-image-crop-picker crops with uCrop, which is reached through
+# intents and reflection (rules from the library's README).
+-dontwarn com.yalantis.ucrop**
+-keep class com.yalantis.ucrop** { *; }
+-keep interface com.yalantis.ucrop** { *; }
+
+# react-native-mmkv is a Nitro module: its Kotlin classes are created and
+# called from C++ by name, which R8 cannot see.
+-keep class com.margelo.nitro.** { *; }

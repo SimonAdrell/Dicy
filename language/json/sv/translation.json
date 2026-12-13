@@ -10,7 +10,8 @@
     }
   },
   "navigation": {
-    "next": "Nästa"
+    "next": "Starta spelet",
+    "back": "Tillbaka"
   },
   "player": {
     "missingPlayer": "Välj minst en spelare",
@@ -21,18 +22,28 @@
     "addPlayerHeader": "Lägg till ny spelare",
     "addNewPlayerPlaceHolder": "Namn",
     "addNewPlayerSaveButton": "Lägg till",
-    "pickPlayers": "Välj spelare"
+    "pickPlayers": "Välj spelare",
+    "nameRequired": "Ange ett namn",
+    "takePicture": "Ta en bild",
+    "cardHint": "Tryck för att ta med eller ta bort spelaren ur spelet. Håll in för att radera spelaren.",
+    "messageInGame": "Vill du ta bort spelaren? Spelarens poäng i det pågående spelet tas också bort. Det går inte att ångra.",
+    "removeFromGameTitle": "Ta bort {{name}} ur spelet?",
+    "removeFromGameMessage": "Spelarens poäng i protokollet raderas.",
+    "removeFromGameConfirm": "Ta bort",
+    "editPlayerHeader": "Ändra spelare",
+    "editPlayerSaveButton": "Spara",
+    "editPlayer": "Ändra {{name}}"
   },
   "yatzyScreen": {
     "showWinner": "Visa vinnare",
     "leaveTitle": "Lämna spelet?",
-    "leaveMessage": "Poängen i det här spelet kan gå förlorade om du går tillbaka.",
+    "leaveMessage": "Spelet är sparat. Du kan fortsätta det från startskärmen.",
     "leaveStay": "Fortsätt spela",
     "leaveConfirm": "Lämna",
     "close": "Stäng",
     "savePoints": "Spara poäng",
     "crossOut": "Stryk",
-    "upperSection": "Övre sektion",
+    "upperSection": "Övre delen",
     "combinations": "Kombinationer",
     "yatzySection": "Yatzy",
     "bonusAtHint": "Bonus vid {{limit}}",
@@ -58,12 +69,29 @@
       "castle": "Hus",
       "tower": "Torn",
       "chance": "Chans",
-      "yatzy": "Yatzy"
-    }
+      "yatzy": "Yatzy",
+      "maxiYatzy": "Maxi Yatzy"
+    },
+    "max": "Max: {{max}}",
+    "scoreTooHigh": "Ange ett heltal, högst {{max}}",
+    "cellLabel": "{{player}}, {{category}}: {{value}}",
+    "cellEmpty": "tom",
+    "cellCrossedOut": "struken",
+    "showScores": "Visa ställning",
+    "newGame": "Nytt spel",
+    "total": "Totalt",
+    "bonusEarnedLabel": "{{player}}, bonus: {{bonus}} poäng",
+    "bonusMissingLabel": "{{player}}, bonus: {{missing}} poäng kvar",
+    "placeLabel": "Plats {{place}}: {{player}}, {{score}} poäng"
   },
   "gameScreen": {
     "tagLine": "Inget papper, ingen penna. Välj din variant, ta fram tärningarna, håll koll på poängen.",
-    "chooseGame": "Välj ett spel"
+    "chooseGame": "Välj spel",
+    "continueGame": "Fortsätt spelet",
+    "replaceTitle": "Starta ett nytt spel?",
+    "replaceMessage": "Det pågående spelet kommer att tas bort.",
+    "replaceConfirm": "Starta nytt spel",
+    "cancel": "Avbryt"
   },
   "gameTypeItem": {
     "categories": "kategorier",
@@ -76,14 +104,15 @@
       "en": "English"
     },
     "bonusScoreSettings": {
-      "header": "Bonuspoäng",
+      "header": "Bonuspoäng (nya spel)",
       "maxiYatzy": "Maxi Yatzy",
       "yatzy": "Yatzy"
-    }
+    },
+    "open": "Inställningar"
   },
   "camera": {
     "noPermissionTitle": "Kameraåtkomst behövs",
-    "noPermissionMessage": "Tillåt kameraåtkomst i Inställningar för att ta en bild på spelaren.",
+    "noPermissionMessage": "Tillåt kameraåtkomst i Inställningar för att ta en bild av spelaren. På äldre Android-versioner behövs även lagringsåtkomst.",
     "openSettings": "Öppna Inställningar",
     "cancel": "Avbryt",
     "notAvailable": "Det finns ingen kamera på den här enheten.",

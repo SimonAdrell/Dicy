@@ -1,12 +1,12 @@
 import playerDtoStorage from '../player/playerStorage';
-import gameStorage from '../gameStorage';
+import {loadCurrentGame} from '../game/currentGameStorage';
 
-describe('array storage with nothing saved', () => {
+describe('storage with nothing saved', () => {
   it('returns an empty array of players', () => {
     expect(playerDtoStorage('emptyStorage.players').get()).toEqual([]);
   });
 
-  it('returns an empty array of games', () => {
-    expect(gameStorage('emptyStorage.games').get()).toEqual([]);
+  it('has no game in progress', () => {
+    expect(loadCurrentGame([])).toBeUndefined();
   });
 });

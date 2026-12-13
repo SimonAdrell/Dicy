@@ -19,6 +19,7 @@ export default StyleSheet.create({
     paddingBottom: 12,
     gap: 12,
   },
+  backIcon: {fontSize: 32},
   gameHeaderTitle: {
     fontSize: 22,
     fontWeight: 'bold',

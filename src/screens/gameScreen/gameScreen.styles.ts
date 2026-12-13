@@ -52,4 +52,36 @@ export default StyleSheet.create({
     flex: 1,
     flexDirection: 'column',
   },
+  // Same light card as the game types, marked out with the accent colour.
+  // #063b35 on #e8fefa is 11.86:1.
+  continueCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#e8fefa',
+    borderColor: '#FFC700',
+    borderWidth: 2,
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 14,
+  },
+  continueTextBlock: {
+    flex: 1,
+    minWidth: 0,
+  },
+  continueTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#063b35',
+  },
+  continueSubtitle: {
+    fontSize: 14,
+    color: '#063b35',
+    marginTop: 2,
+  },
+  continueChevron: {
+    fontSize: 28,
+    lineHeight: 32,
+    color: '#063b35',
+    paddingLeft: 4,
+  },
 });

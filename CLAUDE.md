@@ -108,8 +108,9 @@ Nobody on the project has a Mac, so all iOS native work is verified with
   attempts) when the macOS job never got a runner. `report` then says
   `NOT RUN` in the summary and only comments on the PR after the last
   attempt.
-- `Gemfile.lock` says `BUNDLED WITH 1.17.2`, which crashes on Ruby >= 3.2;
-  the workflow sets `BUNDLER_VERSION` to the runner's bundler.
+- The workflow sets `BUNDLER_VERSION` to the runner's own bundler, so the
+  `BUNDLED WITH` version in `Gemfile.lock` never makes it switch to one the
+  runner's Ruby cannot run (1.17.2 used to crash on Ruby >= 3.2).
 
 ## Linting — run this before pushing
 

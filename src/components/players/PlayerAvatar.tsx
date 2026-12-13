@@ -11,6 +11,7 @@ import {
 import Icon from '@react-native-vector-icons/material-design-icons/static';
 import {takenImage} from '../../utils/helpers/Image/takenImage';
 import takePicture from '../../utils/helpers/Image/ImageTaker';
+import {useTranslation} from 'react-i18next';
 
 type ImageProps = DefaultImageProps & {
   source?: ImageURISource;
@@ -22,12 +23,13 @@ interface AvatarProps extends ImageProps {
 }
 
 export const AvatarCreation = (props: AvatarProps) => {
+  const {t} = useTranslation();
   const [uri, setUri] = React.useState(props.source?.uri || undefined);
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
 
   const imageTaken = (image: takenImage) => {
-    setUri(image.path);
+    setUri(image.uri);
     props.onChange?.(image);
   };
 
@@ -38,7 +40,11 @@ export const AvatarCreation = (props: AvatarProps) => {
   };
 
   return (
-    <TouchableOpacity onPress={pickPicture}>
+    <TouchableOpacity
+      testID="avatarCreation"
+      accessibilityRole="button"
+      accessibilityLabel={t('player.takePicture')}
+      onPress={pickPicture}>
       {uri ? (
         <Image
           style={[styles(isDarkMode).avatar, styles(isDarkMode).bigAvatar]}
@@ -58,10 +64,13 @@ export const AvatarCreation = (props: AvatarProps) => {
 export const Avatar = (props: AvatarProps) => {
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
+  // A picture that cannot be loaded (for example an old one whose file is
+  // gone) falls back to the icon instead of an empty circle.
+  const [failedSrc, setFailedSrc] = React.useState<string>();
 
   return (
     <View>
-      {props.src ? (
+      {props.src && props.src !== failedSrc ? (
         <Image
           style={[
             styles(isDarkMode).miniAvatar,
@@ -70,6 +79,7 @@ export const Avatar = (props: AvatarProps) => {
           ]}
           {...props}
           source={props.source}
+          onError={() => setFailedSrc(props.src)}
         />
       ) : (
         <Icon

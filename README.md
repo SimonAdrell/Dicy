@@ -1,85 +1,106 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
-
-# Getting Started
-
->**Note**: Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/environment-setup) instructions till "Creating a new application" step, before proceeding.
-
-## Step 1: Start the Metro Server
-
-First, you will need to start **Metro**, the JavaScript _bundler_ that ships _with_ React Native.
-
-To start Metro, run the following command from the _root_ of your React Native project:
-
-```bash
-# using npm
-npm start
-
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Start your Application
-
-Let Metro Bundler run in its _own_ terminal. Open a _new_ terminal from the _root_ of your React Native project. Run the following command to start your _Android_ or _iOS_ app:
-
-### For Android
-
-```bash
-# using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### For iOS
-
-```bash
-# using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up _correctly_, you should see your new app running in your _Android Emulator_ or _iOS Simulator_ shortly provided you have set up your emulator/simulator correctly.
-
-This is one way to run your app — you can also run it directly from within Android Studio and Xcode respectively.
-
-## Step 3: Modifying your App
-
-Now that you have successfully run the app, let's modify it.
-
-1. Open `App.tsx` in your text editor of choice and edit some lines.
-2. For **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Developer Menu** (<kbd>Ctrl</kbd> + <kbd>M</kbd> (on Window and Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (on macOS)) to see your changes!
-
-   For **iOS**: Hit <kbd>Cmd ⌘</kbd> + <kbd>R</kbd> in your iOS Simulator to reload the app and see your changes!
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [Introduction to React Native](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you can't get this to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
-
 # Dicy
-Don't have the yatzy paper? Use Dicy and all you need is the dices
+
+Don't have the Yatzy paper? Use Dicy and all you need is the dice.
+
+Dicy is a score sheet for **Yatzy** (5 dice) and **Maxi Yatzy** (6 dice),
+built with React Native for Android and iOS. Pick a game, pick the players,
+and tap a cell to enter or cross out a score. Totals, the upper-section
+bonus and the winner are worked out for you.
+
+- Saved players with an optional camera picture
+- English and Swedish, following the device language (changeable in settings)
+- Configurable bonus score per game type
+- Light and dark mode
+- Everything is stored on the device (and in the device's own backup, where
+  that is enabled); the app does not use the network
+
+## Requirements
+
+- Node.js >= 22.22.1
+- Android: JDK 17 and the Android SDK
+- iOS: Xcode, Ruby >= 3.1 and CocoaPods (`bundle install`, then
+  `bundle exec pod install` in `ios/`)
+
+See the React Native
+[environment setup](https://reactnative.dev/docs/set-up-your-environment)
+guide for the platform toolchains.
+
+## Getting started
+
+```bash
+npm install
+npm start          # Metro, in its own terminal
+npm run android    # or: npm run ios
+```
+
+`npm install` also applies the patches in `patches/` (via `patch-package`)
+and installs the pre-commit hook.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Jest unit and component tests |
+| `npm run lint` / `npm run lint:fix` | ESLint |
+| `npx tsc --noEmit` | TypeScript type check |
+| `npm run format` | Prettier on `src/` |
+
+Lint, type check and tests run on every pull request
+(`.github/workflows/lint.yml`).
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `App.tsx`, `index.js` | Entry point and navigation stack |
+| `src/screens/` | Game picker, player picker and score sheet screens |
+| `src/components/` | UI components, grouped by feature |
+| `src/utils/helpers/Game/` | Game rules: categories, score updates, totals and bonus |
+| `src/utils/helpers/Storage/` | On-device storage (MMKV) for players, the game in progress, language and bonus score |
+| `language/json/` | Translations |
+| `i18n.js` | i18next setup |
+| `android/`, `ios/` | Native projects |
+
+Import aliases (`@components`, `@helpers`, `@styles`) are defined in
+`tsconfig.json`, `metro.config.js` and the `jest` block of `package.json`;
+keep the three in sync.
+
+## Smoke tests on real builds
+
+Two label-triggered GitHub Actions workflows build a release app and check
+that it starts:
+
+- **Android**: add the `smoke-test` label to a pull request.
+- **iOS**: add the `ios-smoke-test` label. This runs on a macOS runner, so no
+  Mac is needed.
+
+How to read the results is described in [CLAUDE.md](CLAUDE.md).
+
+## Android release build
+
+`./gradlew assembleRelease` (or `bundleRelease`) in `android/` runs R8 and
+reads signing and version from Gradle properties, so no secret is committed:
+
+| Property | Meaning |
+| --- | --- |
+| `DICY_UPLOAD_STORE_FILE` | Path to the upload keystore |
+| `DICY_UPLOAD_STORE_PASSWORD` | Keystore password |
+| `DICY_UPLOAD_KEY_ALIAS` | Key alias |
+| `DICY_UPLOAD_KEY_PASSWORD` | Key password |
+| `DICY_VERSION_CODE` | Integer; must increase with every store upload (default `1`) |
+| `DICY_VERSION_NAME` | Shown to users, e.g. `1.2.0` (default `1.0`) |
+
+Put them in `~/.gradle/gradle.properties`, or pass them as
+`ORG_GRADLE_PROJECT_<name>` environment variables in CI. Without a keystore
+a release build fails. The smoke test passes
+`-PDICY_ALLOW_DEBUG_SIGNED_RELEASE=true` to sign with the public debug key
+instead; never publish such a build, since anyone can sign an update for it.
+Keep the keystore out of the repository.
+
+Release builds do not request the `INTERNET` permission (the app is offline);
+debug builds add it in `android/app/src/debug/` and
+`android/app/src/debugOptimized/` so Metro works. If a release build crashes with a missing class, add a keep rule to
+`android/app/proguard-rules.pro`.
 
 ## Splash Screen
 

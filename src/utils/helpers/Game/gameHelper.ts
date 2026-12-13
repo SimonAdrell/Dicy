@@ -2,40 +2,49 @@ import {PlayerDto} from '@components/players/playerObject';
 import {sortPlayersByOrder} from '../Player/PlayerHelper';
 import {Game} from './Game';
 import {gameHelperType} from './gameHelperType';
-import {
-  GameScore,
-  lowerNames,
-  middleNamesYatzy,
-  middleNamesMaxiYatzy,
-  upperNames,
-} from './GameScore';
+import {GameScore} from './GameScore';
+import {bonusLimit, categoriesFor, defaultBonusScore} from './gameRules';
 import {GameState} from './GameState';
 import {gameType} from './gameType';
 import {PlayerScore} from './PlayerScore';
 import {playerTotalScore} from './playerTotalScore';
 import {scoreHandler} from './scoreHandler';
 import {state} from './state';
-import {TFunction} from 'i18next';
 import {
   bonusScoreKey,
   bonusScoreStorage,
-  DEFAULT_BONUS_SCORE,
 } from '@helpers/Storage/bonus/bonusScoreStorage';
 
 const getBonusScore = (typeOfGame: gameType): number => {
   const stored = bonusScoreStorage(bonusScoreKey(typeOfGame)).get();
-  return stored ?? DEFAULT_BONUS_SCORE;
+  return stored ?? defaultBonusScore(typeOfGame);
 };
 
-const getBonusLimit = (typeOfGame: gameType): number => {
-  switch (typeOfGame) {
-    case gameType.maxiYatzy:
-      return 75;
-    case gameType.yatzy:
-      return 63;
-    default:
-      return 75;
-  }
+/** True once any cell has a score or is crossed out. */
+export const hasAnyScore = (game: Game | undefined): boolean =>
+  [
+    ...(game?.upper ?? []),
+    ...(game?.middle ?? []),
+    ...(game?.lower ?? []),
+  ].some(row =>
+    row.PlayerScore.some(ps => ps.isRemoved || ps.score !== undefined),
+  );
+
+/** True once every cell has a score or is crossed out. */
+export const isSheetComplete = (game: Game | undefined): boolean => {
+  const rows = [
+    ...(game?.upper ?? []),
+    ...(game?.middle ?? []),
+    ...(game?.lower ?? []),
+  ];
+  return (
+    rows.length > 0 &&
+    rows.every(
+      row =>
+        row.PlayerScore.length > 0 &&
+        row.PlayerScore.every(ps => ps.isRemoved || ps.score !== undefined),
+    )
+  );
 };
 
 const generateGameState = (
@@ -59,34 +68,76 @@ const generateGameState = (
   return gameStates;
 };
 
+// Lays the scores of an earlier sheet over a new one, for the players that
+// are on both, so changing who plays does not wipe what is already entered.
+const carryOverScores = (
+  rows: GameState[],
+  previous: GameState[] | undefined,
+): GameState[] =>
+  rows.map(row => {
+    const before = previous?.find(r => r.score.id === row.score.id);
+    if (!before) {
+      return row;
+    }
+    return {
+      score: row.score,
+      PlayerScore: row.PlayerScore.map(cell => {
+        const kept = before.PlayerScore.find(
+          c => c.player.playerId === cell.player.playerId,
+        );
+        return kept
+          ? {...cell, isRemoved: kept.isRemoved, score: kept.score}
+          : cell;
+      }),
+    };
+  });
+
+/** True once the player has a score or a crossed-out cell on the sheet. */
+export const playerHasScore = (
+  game: Game | undefined,
+  playerId: number,
+): boolean =>
+  [
+    ...(game?.upper ?? []),
+    ...(game?.middle ?? []),
+    ...(game?.lower ?? []),
+  ].some(row =>
+    row.PlayerScore.some(
+      ps =>
+        ps.player.playerId === playerId &&
+        (ps.isRemoved || ps.score !== undefined),
+    ),
+  );
+
+const sumPlayerScores = (
+  rows: GameState[] | undefined,
+  playerId: number,
+): number =>
+  (rows ?? []).reduce(
+    (total, row) =>
+      total +
+      row.PlayerScore.filter(
+        e => e.player.playerId === playerId && !e.isRemoved,
+      ).reduce((sum, current) => sum + (current.score ?? 0), 0),
+    0,
+  );
+
+// Recomputes every player's total. Players are replaced, not mutated, so a
+// game object that is already in React state is left untouched.
 const updatePlayersScore = (
   savedGame: Game,
   gameState: GameState[] | undefined,
   upperGameState: GameState[] | undefined,
 ) => {
-  savedGame.players?.forEach(player => {
-    let totalScore: number = 0;
+  savedGame.players = savedGame.players?.map(player => {
+    let totalScore = sumPlayerScores(gameState, player.playerId);
     if (upperGameState) {
-      let upperTotalScore: number = 0;
-      upperGameState?.forEach(s => {
-        upperTotalScore =
-          upperTotalScore +
-          s.PlayerScore.filter(
-            e => e.player.playerId == player.playerId && !e.isRemoved,
-          ).reduce((sum: number, current) => sum + (current.score ?? 0), 0);
-      });
-      upperTotalScore +=
-        upperTotalScore >= savedGame.bonusLimit ? savedGame.bonusScore : 0;
-      totalScore += upperTotalScore;
+      const upperTotalScore = sumPlayerScores(upperGameState, player.playerId);
+      totalScore +=
+        upperTotalScore +
+        (upperTotalScore >= savedGame.bonusLimit ? savedGame.bonusScore : 0);
     }
-    gameState?.forEach(s => {
-      totalScore =
-        totalScore +
-        s.PlayerScore.filter(
-          e => e.player.playerId == player.playerId && !e.isRemoved,
-        ).reduce((sum: number, current) => sum + (current.score ?? 0), 0);
-    });
-    player.currentScore = totalScore;
+    return {...player, currentScore: totalScore};
   });
 };
 
@@ -95,7 +146,7 @@ const updatePlayerScore = (
   scoreToBeUpdated: GameScore,
   newPlayerScore: PlayerScore,
 ) => {
-  if (savedGame.upper?.some(g => g.score.name === scoreToBeUpdated.name)) {
+  if (savedGame.upper?.some(g => g.score.id === scoreToBeUpdated.id)) {
     savedGame.upper = updateGameState(
       savedGame.upper,
       scoreToBeUpdated,
@@ -103,7 +154,7 @@ const updatePlayerScore = (
     );
     return savedGame;
   }
-  if (savedGame.middle?.some(g => g.score.name === scoreToBeUpdated.name)) {
+  if (savedGame.middle?.some(g => g.score.id === scoreToBeUpdated.id)) {
     savedGame.middle = updateGameState(
       savedGame.middle,
       scoreToBeUpdated,
@@ -112,7 +163,7 @@ const updatePlayerScore = (
     return savedGame;
   }
 
-  if (savedGame.lower?.some(g => g.score.name === scoreToBeUpdated.name)) {
+  if (savedGame.lower?.some(g => g.score.id === scoreToBeUpdated.id)) {
     savedGame.lower = updateGameState(
       savedGame.lower,
       scoreToBeUpdated,
@@ -129,12 +180,12 @@ const updateGameState = (
 ): GameState[] => {
   const newGameState: GameState[] = [];
   gameState.forEach(element => {
-    if (element.score.name != scoreToBeUpdated.name) {
+    if (element.score.id !== scoreToBeUpdated.id) {
       newGameState.push(element);
       return;
     }
     const matchesPlayerId = (playerScore: PlayerScore) =>
-      playerScore.player.playerId == newPlayerScore.player.playerId;
+      playerScore.player.playerId === newPlayerScore.player.playerId;
     if (!element.PlayerScore.some(matchesPlayerId)) {
       newGameState.push(element);
       return;
@@ -153,17 +204,10 @@ const computePlayersUpperScore = (savedGame: Game): Array<playerTotalScore> => {
   if (savedGame.upper === undefined) {
     throw new Error('Game not set up correctly');
   }
-  const playerSumArray: playerTotalScore[] = [];
-  savedGame.players?.forEach(player => {
-    let upperTotalScore = 0;
-    savedGame.upper?.forEach(s => {
-      upperTotalScore += s.PlayerScore.filter(
-        e => e.player.playerId == player.playerId && !e.isRemoved,
-      ).reduce((sum: number, current) => sum + (current.score ?? 0), 0);
-    });
-    playerSumArray.push({player, score: upperTotalScore});
-  });
-  return playerSumArray;
+  return (savedGame.players ?? []).map(player => ({
+    player,
+    score: sumPlayerScores(savedGame.upper, player.playerId),
+  }));
 };
 
 const gameHelper = (game: Game | undefined): gameHelperType => {
@@ -177,24 +221,30 @@ const gameHelper = (game: Game | undefined): gameHelperType => {
         gameType: typeOfGame,
         state: state.created,
         bonusScore: getBonusScore(typeOfGame),
-        bonusLimit: getBonusLimit(typeOfGame),
+        bonusLimit: bonusLimit(typeOfGame),
       };
       return savedGame;
     },
-    setPlayers(players: PlayerDto[], t: TFunction<'translation', undefined>) {
-      savedGame.upper = generateGameState(upperNames(t), players);
-      savedGame.middle = generateGameState(
-        savedGame.gameType === gameType.yatzy
-          ? middleNamesYatzy(t)
-          : middleNamesMaxiYatzy(t),
-        players,
+    setPlayers(players: PlayerDto[]) {
+      const categories = categoriesFor(savedGame.gameType);
+      const upper = carryOverScores(
+        generateGameState(categories.upper, players),
+        savedGame.upper,
       );
-      savedGame.lower = generateGameState(
-        lowerNames(t, savedGame.gameType === gameType.yatzy ? 50 : 100),
-        players,
+      const middle = carryOverScores(
+        generateGameState(categories.middle, players),
+        savedGame.middle,
       );
+      const lower = carryOverScores(
+        generateGameState(categories.lower, players),
+        savedGame.lower,
+      );
+      savedGame.upper = upper;
+      savedGame.middle = middle;
+      savedGame.lower = lower;
       savedGame.players = players;
       savedGame.state = state.readyForGame;
+      updatePlayersScore(savedGame, [...middle, ...lower], upper);
     },
     getPlayers(): PlayerDto[] | undefined {
       return savedGame.players;
@@ -208,6 +258,9 @@ const gameHelper = (game: Game | undefined): gameHelperType => {
           scoreToBeUpdated: GameScore,
           newPlayerScore: PlayerScore,
         ) => {
+          // Work on a copy: the game passed in may be the object held in
+          // React state, which must not change underneath its consumers.
+          savedGame = {...savedGame};
           if (savedGame.middle === undefined) {
             throw new Error('Game not set up correctly');
           }
