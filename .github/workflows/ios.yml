@@ -3,32 +3,50 @@ name: iOS CI
 on:
   workflow_dispatch:
   # Add the `ios-smoke-test` label to a PR to fire a one-shot run against
-  # the PR's head ref. Remove and re-add the label to retrigger.
+  # the PR's head commit. Remove and re-add the label to retrigger.
   pull_request:
     types: [labeled]
 
+# Every job declares the permissions it needs.
+permissions: {}
+
 jobs:
+  # Runs third-party code (npm, gems, pods, xcodebuild script phases), so it
+  # only gets a read-only token. Everything that needs to write (Podfile.lock
+  # commit-back, release, PR comment) happens in the `report` job below, from
+  # the artifacts this job uploads.
   smoke-test:
     name: pod install + build + launch in iOS simulator
     runs-on: macos-15
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.label.name == 'ios-smoke-test')
     permissions:
-      # contents: write lets the job commit a regenerated ios/Podfile.lock
-      # back to the PR branch (nobody on the project has a Mac).
-      contents: write
-      pull-requests: write
+      contents: read
     timeout-minutes: 75
+    outputs:
+      # Empty when the job never got a runner. Otherwise the run attempt whose
+      # artifacts `report` must read, so that a re-run never picks up an
+      # earlier attempt's verdict.
+      attempt: ${{ steps.attempt.outputs.attempt }}
 
     steps:
+      - name: Record run attempt
+        id: attempt
+        run: echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Don't leave the token in .git/config while third-party code
           # (npm, gems, pods, Gradle) runs later in this job.
           persist-credentials: false
-          # Check out the PR branch itself (not the merge ref) so a
-          # regenerated Podfile.lock can be pushed back to it.
-          ref: ${{ github.head_ref || github.ref_name }}
+          # Build exactly the commit that was labelled, from the repository
+          # it lives in (the fork, for a fork PR), not the merge ref: the
+          # regenerated Podfile.lock is pushed back on top of that commit.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Show the commit being built
+        run: git rev-parse HEAD
 
       - name: Select newest Xcode
         run: |
@@ -66,33 +84,16 @@ jobs:
         working-directory: ios
         run: bundle exec pod install
 
+      # Uploaded right after pod install so `report` can commit it back even
+      # when the build or launch fails later.
       - name: Upload Podfile.lock
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Podfile.lock
+          name: ios-podfile-lock-attempt-${{ github.run_attempt }}
           path: ios/Podfile.lock
+          retention-days: 14
           if-no-files-found: ignore
-
-      - name: Commit regenerated Podfile.lock to PR branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          HEAD_REF: ${{ github.head_ref }}
-          # Only this step gets the token (checkout uses persist-credentials: false).
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # --porcelain also reports the file when it is new/untracked.
-          if [[ -z "$(git status --porcelain -- ios/Podfile.lock)" ]]; then
-            echo "Podfile.lock unchanged"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ios/Podfile.lock
-          git commit -m "Regenerate ios/Podfile.lock (CI pod install)"
-          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
-            push origin "HEAD:refs/heads/$HEAD_REF"
 
       - name: Build app for simulator (Release, JS bundled)
         run: |
@@ -112,15 +113,17 @@ jobs:
           # exist even when the build failed (e.g. a resource copy error).
           exit "$STATUS"
 
+      # Writes verdict.txt and exits non-zero on a FAIL verdict.
       - name: Launch in simulator
         run: bash .github/scripts/ios-smoke.sh
 
-      - name: Upload smoke-test artifacts
+      - name: Upload smoke-test output
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-smoke-test-output
+          name: ios-smoke-test-output-attempt-${{ github.run_attempt }}
           path: |
+            verdict.txt
             screen.png
             sim.log
             crash.txt
@@ -128,32 +131,180 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # The only job with a write token. It runs no npm, gem, pod or xcodebuild
+  # code: it only reads the artifacts of `smoke-test` as data (never executes
+  # them) and publishes the verdict.
+  report:
+    name: Publish verdict, Podfile.lock and release
+    runs-on: ubuntu-latest
+    needs: smoke-test
+    # always(): report failed and never-started builds too. The label gate is
+    # repeated because always() would otherwise run this for every label.
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.label.name == 'ios-smoke-test'))
+    permissions:
+      # contents: write commits a regenerated ios/Podfile.lock back to the
+      # PR branch (nobody on the project has a Mac) and replaces the
+      # ci-ios-smoke-latest release.
+      contents: write
+      pull-requests: write
+    timeout-minutes: 10
+    # One publisher at a time: runs delete and recreate the same release and
+    # tag, and two runs of one PR would both push Podfile.lock. Only this
+    # short job is serialised, so builds of different PRs still run in
+    # parallel. GitHub keeps a single pending job per group; with a job this
+    # short a third run rarely queues behind two others. Runs for other
+    # labels get a group of their own so that a job that is about to be
+    # skipped can never displace a queued publisher.
+    concurrency:
+      group: ${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'ios-smoke-test') && 'ios-smoke-publish' || format('ios-smoke-skipped-{0}', github.run_id) }}
+      cancel-in-progress: false
+    env:
+      # The commit `smoke-test` checked out. For PRs this is the labelled
+      # head commit, not github.sha (the merge commit, which is never built).
+      BUILT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      BUILD_RESULT: ${{ needs.smoke-test.result }}
+      BUILD_ATTEMPT: ${{ needs.smoke-test.outputs.attempt }}
+      # Fork PRs get a read-only token whatever `permissions` says, so the
+      # commit-back, release and PR comment are skipped for them; the
+      # verdict is still in the job summary.
+      CAN_WRITE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+
+    steps:
+      # The artifacts are missing when the build failed before producing
+      # them; that is reported below, not an error here.
+      - name: Download Podfile.lock
+        if: needs.smoke-test.outputs.attempt != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-podfile-lock-attempt-${{ needs.smoke-test.outputs.attempt }}
+          path: ${{ runner.temp }}/artifacts/podfile
+
+      - name: Download smoke-test output
+        if: needs.smoke-test.outputs.attempt != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-smoke-test-output-attempt-${{ needs.smoke-test.outputs.attempt }}
+          path: ${{ runner.temp }}/artifacts/output
+
+      - name: Collect output and verdict
+        id: collect
+        if: always()
+        run: |
+          set -u
+          IN="$RUNNER_TEMP/artifacts"
+          WORK="$RUNNER_TEMP/report"
+          mkdir -p "$WORK/assets"
+          # Artifact content was written by a job that ran dependency code.
+          # Take only the expected file names, and only regular files.
+          take() {
+            if [[ -f "$1" && ! -L "$1" ]]; then cp "$1" "$2"; fi
+          }
+          for f in screen.png sim.log crash.txt xcodebuild.log; do
+            take "$IN/output/$f" "$WORK/assets/$f"
+          done
+          take "$IN/podfile/Podfile.lock" "$WORK/assets/Podfile.lock"
+          {
+            if [[ -z "$BUILD_ATTEMPT" ]]; then
+              echo "### Verdict: NOT RUN (the macOS job never started)"
+              echo ""
+              echo "Attempt $GITHUB_RUN_ATTEMPT. When no macOS runner was available, \`ios-retry.yml\` re-runs the job automatically, up to 3 extra attempts."
+            elif [[ -f "$IN/output/verdict.txt" && ! -L "$IN/output/verdict.txt" ]]; then
+              head -c 4000 "$IN/output/verdict.txt"
+            else
+              echo "### Verdict: FAIL (never reached launch — see pod install / xcodebuild steps)"
+              # Backticks are dropped so the log cannot close the code fence.
+              ERRORS=$(grep -sE "error:" "$WORK/assets/xcodebuild.log" | head -30 | cut -c1-300 | tr -d '`')
+              if [[ -n "$ERRORS" ]]; then
+                # shellcheck disable=SC2016
+                printf '\n```\n%s\n```\n' "$ERRORS"
+              fi
+            fi
+          } > "$WORK/assets/verdict.txt"
+          if [[ -f "$WORK/assets/Podfile.lock" ]]; then
+            echo "podfile_lock=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout the commit that was built
+        if: github.event_name == 'pull_request' && env.CAN_WRITE == 'true' && steps.collect.outputs.podfile_lock == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: repo
+
+      - name: Commit regenerated Podfile.lock to PR branch
+        if: github.event_name == 'pull_request' && env.CAN_WRITE == 'true' && steps.collect.outputs.podfile_lock == 'true'
+        working-directory: repo
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          STATUS_FILE="$RUNNER_TEMP/report/podfile-status.txt"
+          cp "$RUNNER_TEMP/report/assets/Podfile.lock" ios/Podfile.lock
+          # --porcelain also reports the file when it is new/untracked.
+          if [[ -z "$(git status --porcelain -- ios/Podfile.lock)" ]]; then
+            echo "Podfile.lock unchanged"
+            echo "unchanged" > "$STATUS_FILE"
+            exit 0
+          fi
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git_auth() {
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" "$@"
+          }
+          # The lock file belongs to the commit that was built. If the branch
+          # has moved on since (a new push, or another run already committed
+          # it), leave it alone instead of failing on a non-fast-forward push.
+          TIP=$(git_auth ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)
+          if [[ "$TIP" != "$BUILT_SHA" ]]; then
+            echo "::warning::Podfile.lock changed, but the PR branch moved on from the built commit; not committing it."
+            echo "changed, but not committed: the PR branch moved on from the built commit. Re-apply the label to regenerate it." > "$STATUS_FILE"
+            exit 0
+          fi
+          echo "changed, but pushing it to the PR branch failed (see the report job log)." > "$STATUS_FILE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ios/Podfile.lock
+          git commit -m "Regenerate ios/Podfile.lock (CI pod install)"
+          git_auth push origin "HEAD:refs/heads/$HEAD_REF"
+          echo "regenerated and committed to the PR branch as \`$(git rev-parse --short HEAD)\`; \`git pull\` before pushing again." > "$STATUS_FILE"
+
       - name: Write verdict to job summary
         if: always()
-        env:
-          SHA: ${{ github.sha }}
-          JOB_STATUS: ${{ job.status }}
         run: |
+          WORK="$RUNNER_TEMP/report"
+          mkdir -p "$WORK"
+          {
+            echo "Build job result: \`$BUILD_RESULT\`  "
+            if [[ -f "$WORK/podfile-status.txt" ]]; then
+              echo "Podfile.lock: $(cat "$WORK/podfile-status.txt")  "
+            fi
+            if [[ "$CAN_WRITE" != "true" ]]; then
+              echo "Fork PR: the token is read-only, so there is no Podfile.lock commit-back, release or PR comment. The files are in the run artifacts.  "
+            fi
+            echo ""
+            if [[ -f "$WORK/assets/verdict.txt" ]]; then
+              cat "$WORK/assets/verdict.txt"
+            else
+              echo "### Verdict: unknown (the report job could not collect it; see the build job)"
+            fi
+          } > "$WORK/details.md"
           {
             echo "## iOS smoke-test"
             echo ""
-            echo "Commit: \`$SHA\`  "
-            echo "Job status: \`$JOB_STATUS\`  "
-            echo ""
-            if [ -f verdict.txt ]; then cat verdict.txt; else
-              echo "### Verdict: FAIL (never reached launch — see pod install / xcodebuild steps)"
-              if [ -f xcodebuild.log ]; then
-                echo ""; echo '```'; grep -E "error:" xcodebuild.log | head -30; echo '```'
-              fi
-            fi
+            echo "Commit: \`$BUILT_SHA\`  "
+            cat "$WORK/details.md"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Skipped when the build never started, so that a run that produced
+      # nothing does not wipe the previous release.
       - name: Publish output to ci-ios-smoke-latest release (for unauth access)
-        if: always()
+        if: always() && env.CAN_WRITE == 'true' && needs.smoke-test.outputs.attempt != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ci-ios-smoke-latest
-          SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
         run: |
           # Best-effort: don't let release-API flakes mask the verdict.
@@ -162,6 +313,7 @@ jobs:
           PROTO='=https'
           REPO="$GITHUB_REPOSITORY"
           API="https://api.github.com/repos/$REPO"
+          ASSETS="$RUNNER_TEMP/report/assets"
           curl --proto "$PROTO" -fsSL -H "Authorization: Bearer $GH_TOKEN" \
             -o /tmp/rel.json "$API/releases/tags/$TAG"
           REL_ID=$(python3 -c "import json;print(json.load(open('/tmp/rel.json')).get('id',''))" 2>/dev/null)
@@ -169,7 +321,7 @@ jobs:
             curl --proto "$PROTO" -fsSL -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$API/releases/$REL_ID"
           fi
           curl --proto "$PROTO" -fsSL -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$API/git/refs/tags/$TAG"
-          PAYLOAD=$(python3 -c "import json,os;print(json.dumps({'tag_name':os.environ['TAG'],'target_commitish':os.environ['SHA'],'name':'CI iOS smoke-test latest ('+os.environ['SHA']+')','body':'Auto-published iOS smoke-test output for run '+os.environ['RUN_ID'],'draft':False,'prerelease':True}))")
+          PAYLOAD=$(python3 -c "import json,os;print(json.dumps({'tag_name':os.environ['TAG'],'target_commitish':os.environ['BUILT_SHA'],'name':'CI iOS smoke-test latest ('+os.environ['BUILT_SHA']+')','body':'Auto-published iOS smoke-test output for run '+os.environ['RUN_ID'],'draft':False,'prerelease':True}))")
           curl --proto "$PROTO" -sSL -X POST -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" -o /tmp/new.json "$API/releases" -d "$PAYLOAD"
           UPLOAD_URL=$(python3 -c "import json;print(json.load(open('/tmp/new.json')).get('upload_url','').split('{')[0])" 2>/dev/null)
@@ -178,28 +330,31 @@ jobs:
             cat /tmp/new.json
             exit 0
           fi
-          for f in screen.png sim.log crash.txt verdict.txt xcodebuild.log ios/Podfile.lock; do
-            if [[ -f "$f" ]]; then
+          for f in screen.png sim.log crash.txt verdict.txt xcodebuild.log Podfile.lock; do
+            if [[ -f "$ASSETS/$f" ]]; then
               case "$f" in *.png) CT=image/png ;; *) CT=text/plain ;; esac
               curl --proto "$PROTO" -fsSL -X POST -H "Authorization: Bearer $GH_TOKEN" \
-                -H "Content-Type: $CT" --data-binary "@$f" \
-                "$UPLOAD_URL?name=$(basename "$f")" >/dev/null && echo "uploaded $f"
+                -H "Content-Type: $CT" --data-binary "@$ASSETS/$f" \
+                "$UPLOAD_URL?name=$f" >/dev/null && echo "uploaded $f"
             fi
           done
           exit 0
 
+      # A build that never started is re-run by ios-retry.yml while
+      # run_attempt < 4, so only the last attempt comments in that case
+      # (keep the 4 in sync with ios-retry.yml).
       - name: Comment verdict on PR
-        if: always() && github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request' && env.CAN_WRITE == 'true' && (needs.smoke-test.outputs.attempt != '' || github.run_attempt >= 4)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          SHA: ${{ github.sha }}
         run: |
-          set +e
+          WORK="$RUNNER_TEMP/report"
           {
-            echo "**iOS smoke-test** for \`${SHA:0:7}\` — $RUN_URL"
+            echo "**iOS smoke-test** for \`${BUILT_SHA:0:7}\` — $RUN_URL"
             echo ""
-            if [ -f verdict.txt ]; then cat verdict.txt; else echo "Verdict: FAIL (build did not complete)"; fi
-          } > comment.md
-          gh pr comment "$PR_NUMBER" --body-file comment.md
+            cat "$WORK/details.md"
+          } > "$WORK/comment.md"
+          gh pr comment "$PR_NUMBER" --body-file "$WORK/comment.md"
