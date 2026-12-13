@@ -10,7 +10,7 @@ concurrency:
   group: lint-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Every job states what it needs.
+# Every job declares the permissions it needs.
 permissions: {}
 
 jobs:

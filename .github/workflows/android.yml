@@ -8,7 +8,7 @@ on:
   pull_request:
     types: [labeled]
 
-# Every job states what it needs.
+# Every job declares the permissions it needs.
 permissions: {}
 
 jobs:
@@ -82,11 +82,16 @@ jobs:
       contents: write
       pull-requests: write
     timeout-minutes: 35
-    # One at a time: every run replaces the same ci-smoke-latest prerelease,
-    # and two runs doing that at once mix up or lose its assets. Builds are
-    # not affected; a second run's emulator job waits for the first.
+    # One emulator job at a time: runs delete and recreate the same
+    # ci-smoke-latest release and tag, so two at once mix assets or fail
+    # with 422. Only this job is serialised; APK builds still run in
+    # parallel. GitHub keeps a single pending job per group, so a third run
+    # labelled while one is running and one is queued cancels the queued
+    # one: re-apply the label if that happens. Runs for other labels get a
+    # group of their own so that a job that is about to be skipped can
+    # never displace a queued one.
     concurrency:
-      group: android-smoke-publish
+      group: ${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'smoke-test') && 'android-smoke-publish' || format('android-smoke-skipped-{0}', github.run_id) }}
       cancel-in-progress: false
 
     steps:
