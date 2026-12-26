@@ -77,9 +77,7 @@
     "cellLabel": "{{player}}, {{category}}: {{value}}",
     "cellEmpty": "empty",
     "cellCrossedOut": "crossed out",
-    "showScores": "Scores",
     "newGame": "New game",
-    "total": "Total",
     "bonusEarnedLabel": "{{player}}, bonus: {{bonus}} points",
     "bonusMissingLabel": "{{player}}, bonus: {{missing}} points to go",
     "placeLabel": "Place {{place}}: {{player}}, {{score}} points"
@@ -104,9 +102,12 @@
       "en": "English"
     },
     "bonusScoreSettings": {
-      "header": "Bonus points (new games)",
+      "header": "Upper-section bonus",
       "maxiYatzy": "Maxi Yatzy",
-      "yatzy": "Yatzy"
+      "yatzy": "Yatzy",
+      "needed": "Needed",
+      "bonus": "Bonus",
+      "note": "Applies to new games."
     },
     "open": "Settings"
   },

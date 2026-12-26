@@ -12,6 +12,16 @@ const bonusScoreKey = (typeOfGame: gameType): string => {
   }
 };
 
+/** Upper-section total needed for the bonus, if the player has set one. */
+const bonusLimitKey = (typeOfGame: gameType): string => {
+  switch (typeOfGame) {
+    case gameType.maxiYatzy:
+      return 'bonusLimit_maxiYatzy';
+    case gameType.yatzy:
+      return 'bonusLimit_yatzy';
+  }
+};
+
 const bonusScoreStorage = (key: string): ItemStorage<number> => {
   return {
     save: (value: number) => storage.set(key, value),
@@ -27,4 +37,4 @@ const bonusScoreStorage = (key: string): ItemStorage<number> => {
   };
 };
 
-export {bonusScoreStorage, bonusScoreKey};
+export {bonusScoreStorage, bonusScoreKey, bonusLimitKey};

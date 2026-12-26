@@ -9,8 +9,17 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {hasAnyScore, isSheetComplete} from '@helpers/Game/gameHelper';
-import {bonusLimit, categoryCount, diceCount} from '@helpers/Game/gameRules';
+import {
+  getBonusLimit,
+  hasAnyScore,
+  isSheetComplete,
+} from '@helpers/Game/gameHelper';
+import {categoryCount, diceCount} from '@helpers/Game/gameRules';
+import {
+  bonusLimitKey,
+  bonusScoreStorage,
+} from '@helpers/Storage/bonus/bonusScoreStorage';
+import {useEffect, useState} from 'react';
 import {newGameFor, sortPlayersByOrder} from '@helpers/Player/PlayerHelper';
 import {gameType} from '@helpers/Game/gameType';
 import {useGame} from '@helpers/Game/gameContext';
@@ -23,12 +32,31 @@ import DieFace from '@components/shared/DieFace';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GamePicker'>;
 
+const readBonusLimits = (): Record<gameType, number> => ({
+  [gameType.maxiYatzy]: getBonusLimit(gameType.maxiYatzy),
+  [gameType.yatzy]: getBonusLimit(gameType.yatzy),
+});
+
 const GameScreen = ({navigation}: Props) => {
   const {t} = useTranslation();
   const {game, setGame} = useGame();
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
   const sStyle = SharedStyle(isDarkMode);
+
+  // The cards show the bonus limit from the settings, which can change
+  // while this screen is open.
+  const [bonusLimits, setBonusLimits] = useState(() => readBonusLimits());
+  useEffect(() => {
+    const listener = bonusScoreStorage(
+      bonusLimitKey(gameType.yatzy),
+    ).addListener(key => {
+      if (key.startsWith('bonusLimit_')) {
+        setBonusLimits(readBonusLimits());
+      }
+    });
+    return () => listener.remove();
+  }, []);
 
   // A game with scores on its sheet can be picked up again, also after the
   // app has been closed.
@@ -113,7 +141,7 @@ const GameScreen = ({navigation}: Props) => {
                 key={type}
                 pips={diceCount(type)}
                 categories={categoryCount(type)}
-                bonusLimit={bonusLimit(type)}
+                bonusLimit={bonusLimits[type]}
                 onSelected={() => save(type)}
                 gameName={gameName(type)}
                 gameTagLine={t(`gameType.${type}.tagLine`)}

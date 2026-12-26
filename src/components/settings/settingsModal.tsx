@@ -1,4 +1,4 @@
-import {useColorScheme, View} from 'react-native';
+import {ScrollView, useColorScheme, View} from 'react-native';
 import Modal from 'react-native-modal';
 import {modalStyle} from '@styles/sharedStyle';
 import {LanguageSettings} from '@components/settings/languageSettings';
@@ -27,12 +27,16 @@ export function SettingsModal(options: SettingsModalOptions) {
         avoidKeyboard={true}
         onBackdropPress={exitModal}
         onBackButtonPress={exitModal}>
-        <View style={mStyle.centeredView}>
+        {/* Scrolls when the keyboard leaves too little room; taps reach the
+            fields without closing the keyboard first. */}
+        <ScrollView
+          contentContainerStyle={mStyle.scrollCentered}
+          keyboardShouldPersistTaps="handled">
           <View style={mStyle.modalView}>
             <LanguageSettings />
             <BonusScoreSettings style={{marginTop: 20}} />
           </View>
-        </View>
+        </ScrollView>
       </Modal>
     </View>
   );
