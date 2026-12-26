@@ -1,6 +1,7 @@
 import gameHelper from '../gameHelper';
 import {gameType} from '../gameType';
 import {
+  bonusLimitKey,
   bonusScoreKey,
   bonusScoreStorage,
 } from '@helpers/Storage/bonus/bonusScoreStorage';
@@ -24,5 +25,16 @@ describe('bonus score of a new game', () => {
     expect(gameHelper(undefined).generateNewGame(gameType.yatzy)).toMatchObject(
       {bonusScore: 50, bonusLimit: 63},
     );
+  });
+
+  it('prefers the bonus limit saved in the settings', () => {
+    bonusScoreStorage(bonusLimitKey(gameType.yatzy)).save(70);
+
+    expect(gameHelper(undefined).generateNewGame(gameType.yatzy)).toMatchObject(
+      {bonusLimit: 70},
+    );
+    expect(
+      gameHelper(undefined).generateNewGame(gameType.maxiYatzy),
+    ).toMatchObject({bonusLimit: 84});
   });
 });

@@ -30,6 +30,13 @@ const modalStyle = (isDarkMode: boolean) =>
       // the left on screens wider than 360 dp.
       alignSelf: 'center',
     },
+    // Content of a modal that scrolls when the keyboard takes the room:
+    // centred while it fits.
+    scrollCentered: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
     modalView: {
       // backgroundColor: isDarkMode ? '#5f5f5f' : '#F7F7F7',
       backgroundColor: isDarkMode ? '#214540' : '#6db8ae',

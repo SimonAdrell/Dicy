@@ -1,5 +1,6 @@
 import {
   AccessibilityInfo,
+  ScrollView,
   Switch,
   Text,
   TextInput,
@@ -173,7 +174,12 @@ export function AddScoreModal(options: scoreModalProps) {
         onBackButtonPress={() => exitModal(undefined, options.scoreToBeUpdated)}
         onModalShow={onModalShow}
         onModalWillHide={onModalWillHide}>
-        <View style={mstyle.centeredView}>
+        {/* With the keyboard up the dialog may not fit: it scrolls, and a tap
+            on Save works without closing the keyboard first. */}
+        <ScrollView
+          testID="scoreModalScroll"
+          contentContainerStyle={mstyle.scrollCentered}
+          keyboardShouldPersistTaps="handled">
           <View style={mstyle.modalView}>
             <View style={mstyle.modalText}>
               <Avatar
@@ -244,7 +250,7 @@ export function AddScoreModal(options: scoreModalProps) {
               <NextButton onPress={onSave} text={t('yatzyScreen.savePoints')} />
             </View>
           </View>
-        </View>
+        </ScrollView>
       </Modal>
     </View>
   );

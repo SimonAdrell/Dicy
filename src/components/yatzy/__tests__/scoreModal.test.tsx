@@ -199,3 +199,13 @@ describe('AddScoreModal — zero and corrections', () => {
     );
   });
 });
+
+describe('AddScoreModal — keyboard', () => {
+  it('lets Save be tapped while the keyboard is open', async () => {
+    await render(<AddScoreModal {...defaultProps} />);
+
+    expect(screen.getByTestId('scoreModalScroll').props).toMatchObject({
+      keyboardShouldPersistTaps: 'handled',
+    });
+  });
+});
