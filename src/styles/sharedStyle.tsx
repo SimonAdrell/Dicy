@@ -26,6 +26,16 @@ const modalStyle = (isDarkMode: boolean) =>
       alignItems: 'center',
       marginTop: 0,
       width: 300,
+      // The parent stretches its children; without this the dialog sits to
+      // the left on screens wider than 360 dp.
+      alignSelf: 'center',
+    },
+    // Content of a modal that scrolls when the keyboard takes the room:
+    // centred while it fits.
+    scrollCentered: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     modalView: {
       // backgroundColor: isDarkMode ? '#5f5f5f' : '#F7F7F7',
@@ -48,6 +58,15 @@ const modalStyle = (isDarkMode: boolean) =>
       textAlign: 'center',
       fontSize: 14,
       color: isDarkMode ? '#e8fefa' : '#063b35',
+    },
+    // Validation message on the modal background. AA at normal size on both
+    // the light (#6db8ae -> 5.61:1) and dark (#214540 -> 6.22:1) modal.
+    errorText: {
+      marginBottom: 15,
+      textAlign: 'center',
+      fontSize: 14,
+      fontWeight: 'bold',
+      color: isDarkMode ? '#ffb4ab' : '#6b0000',
     },
     formView: {
       alignItems: 'center',
@@ -75,12 +94,6 @@ const modalStyle = (isDarkMode: boolean) =>
       alignItems: 'center',
       fontSize: 28,
       color: isDarkMode ? '#7dc1b7' : SharedStyle(isDarkMode).fontColor.color,
-    },
-    lowerView: {
-      marginTop: 30,
-      padding: 20,
-      borderBottomEndRadius: 20,
-      borderBottomStartRadius: 20,
     },
   });
 

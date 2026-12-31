@@ -1,22 +1,22 @@
-import { StyleSheet, View, TouchableOpacity, useColorScheme } from 'react-native';
-import { AddUserModal } from './addPlayerModal';
-import { useState } from 'react';
-import { NewPlayerAvatar } from './PlayerAvatar';
-import { useTranslation } from 'react-i18next';
-import { submitNewPlayer } from '@helpers/Player/PlayerHelper';
-import { useGame } from '@helpers/Game/gameContext';
-import { SharedStyle } from '@styles/sharedStyle';
+import {StyleSheet, View, TouchableOpacity, useColorScheme} from 'react-native';
+import {AddUserModal} from './addPlayerModal';
+import {useState} from 'react';
+import {NewPlayerAvatar} from './PlayerAvatar';
+import {useTranslation} from 'react-i18next';
+import {submitNewPlayer} from '@helpers/Player/PlayerHelper';
+import {useGame} from '@helpers/Game/gameContext';
+import {SharedStyle} from '@styles/sharedStyle';
 
 export default function NewPlayerIcon() {
-  const { t } = useTranslation();
-  const { setGame, game } = useGame();
+  const {t} = useTranslation();
+  const {setGame, game} = useGame();
   const [modalVisible, setModalVisible] = useState(false);
   const onPress = () => {
     setModalVisible(true);
   };
   const onPlayerSubmit = (playerName: string, imageUrl: string) => {
     setModalVisible(false);
-    submitNewPlayer(playerName, imageUrl, t, game, setGame);
+    submitNewPlayer(playerName, imageUrl, game, setGame);
   };
 
   const colorScheme = useColorScheme();
@@ -24,19 +24,24 @@ export default function NewPlayerIcon() {
   const sStyle = SharedStyle(isDarkMode);
 
   return (
-    <TouchableOpacity onPress={onPress}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={t('player.addPlayerHeader')}
+      onPress={onPress}>
       <View style={styles.container}>
         <View style={styles.wrapperContainer}>
           <NewPlayerAvatar
             imageHeight={75}
-            style={[styles.avatarStyle, sStyle.itemBackground]}></NewPlayerAvatar>
+            style={[styles.avatarStyle, sStyle.itemBackground]}
+          />
         </View>
         <AddUserModal
           visible={modalVisible}
           onSubmit={onPlayerSubmit}
           onBackdropPress={() => {
             setModalVisible(false);
-          }}></AddUserModal>
+          }}
+        />
       </View>
     </TouchableOpacity>
   );

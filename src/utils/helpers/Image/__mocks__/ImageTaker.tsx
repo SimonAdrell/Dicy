@@ -1,7 +1,7 @@
-import { pickPictureProps } from "../ImageTaker";
+import {pickPictureProps} from '../ImageTaker';
 
 const TakePicture = (props: pickPictureProps) => {
-    props.onImageTaken?.({ path: 'test' });
+  props.onImageTaken?.({uri: 'test'});
 };
 
 export default TakePicture;

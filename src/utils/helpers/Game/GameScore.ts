@@ -1,64 +1,89 @@
-import {TFunction} from 'i18next';
+import {gameType} from './gameType';
 
+export type CategoryId =
+  | 'ones'
+  | 'twos'
+  | 'threes'
+  | 'fours'
+  | 'fives'
+  | 'sixes'
+  | 'pair'
+  | 'twoPair'
+  | 'threePair'
+  | 'threeOfAKind'
+  | 'fourOfAKind'
+  | 'fiveOfAKind'
+  | 'smStraight'
+  | 'bgStraight'
+  | 'flStraight'
+  | 'fullHouse'
+  | 'castle'
+  | 'tower'
+  | 'chance'
+  | 'yatzy';
+
+/**
+ * A row on the score sheet. Rows are identified by `id`, never by their
+ * translated name, so a sheet survives a change of language.
+ */
 export type GameScore = {
-  name: string;
+  id: CategoryId;
   topScore: number;
-  setScore?: number;
 };
-export function middleNamesMaxiYatzy(
-  t: TFunction<'translation', undefined>,
-): GameScore[] {
+
+/** Translation key of a category's display name. */
+/**
+ * Translation key of a category. The six-of-a-kind row of Maxi Yatzy is
+ * called "Maxi Yatzy" on the sheet, so pass the game type where it is known.
+ */
+export const categoryLabelKey = (id: CategoryId, type?: gameType) =>
+  id === 'yatzy' && type === gameType.maxiYatzy
+    ? ('yatzyScreen.yatzy.maxiYatzy' as const)
+    : (`yatzyScreen.yatzy.${id}` as const);
+
+export function middleCategoriesMaxiYatzy(): GameScore[] {
   return [
-    {name: t('yatzyScreen.yatzy.pair'), topScore: 12},
-    {name: t('yatzyScreen.yatzy.twoPair'), topScore: 22},
-    {name: t('yatzyScreen.yatzy.threePair'), topScore: 30},
-    {name: t('yatzyScreen.yatzy.threeOfAKind'), topScore: 18},
-    {name: t('yatzyScreen.yatzy.fourOfAKind'), topScore: 24},
-    {name: t('yatzyScreen.yatzy.fiveOfAKind'), topScore: 30},
-    {name: t('yatzyScreen.yatzy.smStraight'), topScore: 15, setScore: 15},
-    {name: t('yatzyScreen.yatzy.bgStraight'), topScore: 20, setScore: 20},
-    {name: t('yatzyScreen.yatzy.flStraight'), topScore: 21, setScore: 21},
-    {name: t('yatzyScreen.yatzy.fullHouse'), topScore: 28},
-    {name: t('yatzyScreen.yatzy.castle'), topScore: 33},
-    {name: t('yatzyScreen.yatzy.tower'), topScore: 34},
-    {name: t('yatzyScreen.yatzy.chance'), topScore: 36},
+    {id: 'pair', topScore: 12},
+    {id: 'twoPair', topScore: 22},
+    {id: 'threePair', topScore: 30},
+    {id: 'threeOfAKind', topScore: 18},
+    {id: 'fourOfAKind', topScore: 24},
+    {id: 'fiveOfAKind', topScore: 30},
+    {id: 'smStraight', topScore: 15},
+    {id: 'bgStraight', topScore: 20},
+    {id: 'flStraight', topScore: 21},
+    {id: 'fullHouse', topScore: 28},
+    {id: 'castle', topScore: 33},
+    {id: 'tower', topScore: 34},
+    {id: 'chance', topScore: 36},
   ];
 }
-export function middleNamesYatzy(
-  t: TFunction<'translation', undefined>,
-): GameScore[] {
+
+export function middleCategoriesYatzy(): GameScore[] {
   return [
-    {name: t('yatzyScreen.yatzy.pair'), topScore: 12},
-    {name: t('yatzyScreen.yatzy.twoPair'), topScore: 22},
-    {name: t('yatzyScreen.yatzy.threeOfAKind'), topScore: 18},
-    {name: t('yatzyScreen.yatzy.fourOfAKind'), topScore: 24},
-    {name: t('yatzyScreen.yatzy.smStraight'), topScore: 15},
-    {name: t('yatzyScreen.yatzy.bgStraight'), topScore: 20},
-    {name: t('yatzyScreen.yatzy.fullHouse'), topScore: 28},
-    {name: t('yatzyScreen.yatzy.chance'), topScore: 30},
+    {id: 'pair', topScore: 12},
+    {id: 'twoPair', topScore: 22},
+    {id: 'threeOfAKind', topScore: 18},
+    {id: 'fourOfAKind', topScore: 24},
+    {id: 'smStraight', topScore: 15},
+    {id: 'bgStraight', topScore: 20},
+    {id: 'fullHouse', topScore: 28},
+    {id: 'chance', topScore: 30},
   ];
 }
-export function lowerNames(
-  t: TFunction<'translation', undefined>,
-  yatzyScore: number = 100,
-): GameScore[] {
-  return [
-    {
-      name: t('yatzyScreen.yatzy.yatzy'),
-      topScore: yatzyScore,
-      setScore: yatzyScore,
-    },
-  ];
+
+export function lowerCategories(yatzyScore: number): GameScore[] {
+  return [{id: 'yatzy', topScore: yatzyScore}];
 }
-export function upperNames(
-  t: TFunction<'translation', undefined>,
-): GameScore[] {
+
+export function upperCategories(diceCount: number): GameScore[] {
+  // The most a face can score is every die showing it.
   return [
-    {name: t('yatzyScreen.yatzy.ones'), topScore: 6},
-    {name: t('yatzyScreen.yatzy.twos'), topScore: 12},
-    {name: t('yatzyScreen.yatzy.threes'), topScore: 18},
-    {name: t('yatzyScreen.yatzy.fours'), topScore: 24},
-    {name: t('yatzyScreen.yatzy.fives'), topScore: 30},
-    {name: t('yatzyScreen.yatzy.sixes'), topScore: 36},
+    {id: 'ones', topScore: diceCount},
+    {id: 'twos', topScore: 2 * diceCount},
+    {id: 'threes', topScore: 3 * diceCount},
+    {id: 'fours', topScore: 4 * diceCount},
+    {id: 'fives', topScore: 5 * diceCount},
+    {id: 'sixes', topScore: 6 * diceCount},
   ];
 }

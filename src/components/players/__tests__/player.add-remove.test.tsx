@@ -1,7 +1,9 @@
-import {fireEvent, render, screen} from '@testing-library/react-native';
+import {act, fireEvent, render, screen} from '@testing-library/react-native';
+import {Alert, AlertButton, Text} from 'react-native';
 import Player from '../player';
 import {PlayerDto} from '../playerObject';
-import {GameProvider} from '@helpers/Game/gameContext';
+import {GameProvider, useGame} from '@helpers/Game/gameContext';
+import gameHelper from '@helpers/Game/gameHelper';
 import {createGameProbe} from '../__testUtils__/gameProbe';
 
 jest.mock('react-i18next', () => ({
@@ -107,5 +109,60 @@ describe('Player component – add/remove from game', () => {
 
     expect(probe.playerIds()).toEqual([1]);
     expect(mockStoredPlayers.map(p => p.playerId)).toEqual([1]);
+  });
+
+  it('asks before a player with scores is taken out of the game', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    // Gives Alice a score once she is in the game.
+    function ScoreAlice() {
+      const {game, setGame} = useGame();
+      return (
+        <Text
+          testID="scoreAlice"
+          onPress={() => {
+            const ones = (game?.upper ?? [])[0];
+            setGame(
+              gameHelper(game)
+                .scoreHandler()
+                .updatePlayerScore(ones.score, {
+                  ...ones.PlayerScore[0],
+                  score: 3,
+                }),
+            );
+          }}
+        />
+      );
+    }
+    const probe = createGameProbe();
+    const dtos = [makeDto(0, 'Alice'), makeDto(1, 'Bob')];
+    mockStoredPlayers = dtos;
+    await render(
+      <GameProvider>
+        {dtos.map(dto => (
+          <Player key={dto.playerId} playerDto={dto} />
+        ))}
+        <ScoreAlice />
+        <probe.Probe />
+      </GameProvider>,
+    );
+    await fireEvent.press(screen.getByText('Alice'));
+    await fireEvent.press(screen.getByText('Bob'));
+    await fireEvent.press(screen.getByTestId('scoreAlice'));
+
+    // Bob has nothing on the sheet: no question.
+    await fireEvent.press(screen.getByText('Bob'));
+    expect(alert).not.toHaveBeenCalled();
+    expect(probe.playerIds()).toEqual([0]);
+
+    await fireEvent.press(screen.getByText('Alice'));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(probe.playerIds()).toEqual([0]);
+
+    const buttons: AlertButton[] = alert.mock.calls[0][2] ?? [];
+    await act(async () =>
+      buttons.find(b => b.style === 'destructive')?.onPress?.(),
+    );
+    expect(probe.playerIds()).toEqual([]);
+    alert.mockRestore();
   });
 });

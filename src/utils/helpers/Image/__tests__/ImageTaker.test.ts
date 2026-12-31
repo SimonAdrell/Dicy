@@ -21,14 +21,47 @@ describe('takePicture', () => {
     alertSpy.mockRestore();
   });
 
-  it('passes the taken image path to onImageTaken', async () => {
+  it('passes the picture itself, as a data URI, to onImageTaken', async () => {
+    openCamera.mockResolvedValueOnce({
+      path: 'file:///tmp/photo.jpg',
+      mime: 'image/jpeg',
+      data: 'QUJD',
+    });
+    const onImageTaken = jest.fn();
+
+    await takePicture({onImageTaken});
+
+    expect(openCamera).toHaveBeenCalledWith(
+      expect.objectContaining({includeBase64: true}),
+    );
+    expect(onImageTaken).toHaveBeenCalledWith({
+      uri: 'data:image/jpeg;base64,QUJD',
+    });
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('removes the file the picker left behind once the picture is kept', async () => {
+    const cleanSingle = ImagePicker.cleanSingle as jest.Mock;
+    cleanSingle.mockRejectedValueOnce(new Error('already gone'));
+    openCamera.mockResolvedValueOnce({
+      path: 'file:///tmp/photo.jpg',
+      mime: 'image/jpeg',
+      data: 'QUJD',
+    });
+
+    await takePicture({onImageTaken: jest.fn()});
+
+    expect(cleanSingle).toHaveBeenCalledWith('file:///tmp/photo.jpg');
+  });
+
+  it('falls back to the file path when the picker returns no data', async () => {
     openCamera.mockResolvedValueOnce({path: 'file:///photo.jpg'});
     const onImageTaken = jest.fn();
 
     await takePicture({onImageTaken});
 
-    expect(onImageTaken).toHaveBeenCalledWith({path: 'file:///photo.jpg'});
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(onImageTaken).toHaveBeenCalledWith({uri: 'file:///photo.jpg'});
+    expect(ImagePicker.cleanSingle).not.toHaveBeenCalled();
   });
 
   it('does nothing when the user cancels', async () => {
@@ -41,8 +74,12 @@ describe('takePicture', () => {
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
-  it('explains and offers Settings when camera permission is denied', async () => {
-    openCamera.mockRejectedValueOnce(pickerError('E_NO_CAMERA_PERMISSION'));
+  it.each([
+    'E_NO_CAMERA_PERMISSION',
+    // Older Android versions also need storage access for the picture.
+    'E_NO_LIBRARY_PERMISSION',
+  ])('explains and offers Settings when %s is reported', async code => {
+    openCamera.mockRejectedValueOnce(pickerError(code));
     const openSettings = jest
       .spyOn(Linking, 'openSettings')
       .mockResolvedValue(undefined);

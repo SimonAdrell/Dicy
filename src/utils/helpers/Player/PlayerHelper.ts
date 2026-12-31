@@ -3,7 +3,6 @@ import {PlayerScore} from '../Game/PlayerScore';
 import playerStorageHandler from '@helpers/Storage/player/playerHandler';
 import gameHelper from '@helpers/Game/gameHelper';
 import {gameType} from '../Game/gameType';
-import {TFunction} from 'i18next';
 import {Game} from '../Game/Game';
 import {Dispatch, SetStateAction} from 'react';
 
@@ -41,27 +40,86 @@ const playersInGame = (game: Game | undefined): PlayerDto[] =>
 
 /**
  * Returns a new game whose players are exactly `players`, in the given
- * order. The score sheet is rebuilt, so only use this before play starts.
+ * order. Players who stay keep what they have on the score sheet; a player
+ * who leaves takes their column with them.
  */
 const withGamePlayers = (
   game: Game | undefined,
   players: PlayerDto[],
-  t: TFunction<'translation', undefined>,
 ): Game => {
   const helper = gameHelper(game ? {...game} : undefined);
   if (!game) {
     helper.generateNewGame(gameType.maxiYatzy);
   }
   helper.setPlayers(
-    // The sheet is rebuilt empty, so totals from an earlier sheet must go too.
+    // Totals are worked out again from the sheet.
     players.map((player, index) => ({
       ...player,
       order: index,
       currentScore: 0,
     })),
-    t,
   );
   return helper.getGame();
+};
+
+/** A fresh game of the given type for the same players, with an empty sheet. */
+const newGameFor = (type: gameType, players: PlayerDto[] | undefined): Game => {
+  const helper = gameHelper(undefined);
+  helper.generateNewGame(type);
+  if (players?.length) {
+    helper.setPlayers(players.map(p => ({...p, currentScore: 0})));
+  }
+  return helper.getGame();
+};
+
+type PlayerDetails = Pick<PlayerDto, 'playerId' | 'name' | 'imageUrl'>;
+
+/** Returns the game with the player's name and picture replaced everywhere. */
+const withUpdatedPlayer = (
+  game: Game | undefined,
+  details: PlayerDetails,
+): Game | undefined => {
+  if (!game || !isPlayerInGame(game, details.playerId)) {
+    return game;
+  }
+  const patch = (player: PlayerDto): PlayerDto =>
+    player.playerId === details.playerId
+      ? {...player, name: details.name, imageUrl: details.imageUrl}
+      : player;
+  const rows = (section: Game['upper']) =>
+    section?.map(row => ({
+      ...row,
+      PlayerScore: row.PlayerScore.map(cell => ({
+        ...cell,
+        player: patch(cell.player),
+      })),
+    }));
+  return {
+    ...game,
+    players: game.players?.map(patch),
+    upper: rows(game.upper),
+    middle: rows(game.middle),
+    lower: rows(game.lower),
+  };
+};
+
+/** Saves a new name and picture for a stored player and the current game. */
+const updatePlayer = (
+  details: PlayerDetails,
+  game: Game | undefined,
+  setGame: Dispatch<SetStateAction<Game | undefined>>,
+) => {
+  const playerHandler = playerStorageHandler();
+  playerHandler.savePlayers(
+    playerHandler
+      .getPlayers()
+      .map(player =>
+        player.playerId === details.playerId
+          ? {...player, name: details.name, imageUrl: details.imageUrl}
+          : player,
+      ),
+  );
+  setGame(withUpdatedPlayer(game, details));
 };
 
 const isPlayerInGame = (game: Game | undefined, playerId: number): boolean =>
@@ -70,7 +128,6 @@ const isPlayerInGame = (game: Game | undefined, playerId: number): boolean =>
 const removePlayerFromGame = (
   game: Game | undefined,
   playerId: number,
-  t: TFunction<'translation', undefined>,
 ): Game | undefined => {
   if (!isPlayerInGame(game, playerId)) {
     return game;
@@ -78,28 +135,25 @@ const removePlayerFromGame = (
   return withGamePlayers(
     game,
     playersInGame(game).filter(p => p.playerId !== playerId),
-    t,
   );
 };
 
 const togglePlayerInGame = (
   game: Game | undefined,
   player: PlayerDto,
-  t: TFunction<'translation', undefined>,
 ): Game => {
   const without = playersInGame(game).filter(
     p => p.playerId !== player.playerId,
   );
   if (isPlayerInGame(game, player.playerId)) {
-    return withGamePlayers(game, without, t);
+    return withGamePlayers(game, without);
   }
-  return withGamePlayers(game, [...playersInGame(game), player], t);
+  return withGamePlayers(game, [...playersInGame(game), player]);
 };
 
 const submitNewPlayer = (
   playerName: string,
   imageUrl: string,
-  t: TFunction<'translation', undefined>,
   game: Game | undefined,
   setGame: Dispatch<SetStateAction<Game | undefined>>,
 ) => {
@@ -116,7 +170,7 @@ const submitNewPlayer = (
   };
   playerHandler.savePlayers([...players, player]);
   // Only the new player joins the game; the current selection is kept.
-  setGame(withGamePlayers(game, [...playersInGame(game), player], t));
+  setGame(withGamePlayers(game, [...playersInGame(game), player]));
 };
 
 export {
@@ -128,4 +182,7 @@ export {
   removePlayerFromGame,
   togglePlayerInGame,
   withGamePlayers,
+  newGameFor,
+  updatePlayer,
+  withUpdatedPlayer,
 };

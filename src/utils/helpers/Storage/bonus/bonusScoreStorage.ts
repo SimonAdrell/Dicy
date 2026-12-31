@@ -1,17 +1,24 @@
 import {createMMKV} from 'react-native-mmkv';
 import {gameType} from '@helpers/Game/gameType';
 
-export const DEFAULT_BONUS_SCORE = 50;
-
 const storage = createMMKV();
 
 const bonusScoreKey = (typeOfGame: gameType): string => {
   switch (typeOfGame) {
     case gameType.maxiYatzy:
-    case gameType.maxiYatzyTypDown:
       return 'bonusScore_maxiYatzy';
     case gameType.yatzy:
       return 'bonusScore_yatzy';
+  }
+};
+
+/** Upper-section total needed for the bonus, if the player has set one. */
+const bonusLimitKey = (typeOfGame: gameType): string => {
+  switch (typeOfGame) {
+    case gameType.maxiYatzy:
+      return 'bonusLimit_maxiYatzy';
+    case gameType.yatzy:
+      return 'bonusLimit_yatzy';
   }
 };
 
@@ -30,4 +37,4 @@ const bonusScoreStorage = (key: string): ItemStorage<number> => {
   };
 };
 
-export {bonusScoreStorage, bonusScoreKey};
+export {bonusScoreStorage, bonusScoreKey, bonusLimitKey};

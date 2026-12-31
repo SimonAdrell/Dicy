@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- debugOptimized is React Native's fast debug build type. It loads the
+         JavaScript bundle from Metro too, but does not use src/debug. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

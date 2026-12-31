@@ -1,4 +1,9 @@
-import {useColorScheme, View} from 'react-native';
+import {
+  ScrollView,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Modal from 'react-native-modal';
 import React, {useRef, useMemo, useState, useCallback} from 'react';
 import {gameHelperType} from '@helpers/Game/gameHelperType';
@@ -10,6 +15,10 @@ import NextButton from '@components/shared/button';
 export type playersScoreModalProps = Readonly<{
   GameHelper: gameHelperType;
   visible: boolean;
+  /** The sheet is full: there is a winner to celebrate. */
+  finished?: boolean;
+  /** Shown as a "New game" button when given. */
+  onNewGame?: () => void;
   onExit: () => void;
 }>;
 
@@ -42,20 +51,26 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
     hasExited.current = false;
     confettiRef.current?.play(0);
   }, []);
+  // Mid-game this is only the standings: no confetti until there is a winner.
+  const celebrates = options.finished !== false;
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
   const mStyle = modalStyle(isDarkMode);
   const sStyle = SharedStyle(isDarkMode);
+  // With many players the list is taller than the screen: let it scroll so
+  // the first place and the close button stay reachable.
+  const listMaxHeight = useWindowDimensions().height * 0.6;
   return (
     <View>
       <Modal
         style={mStyle.modal}
         isVisible={options.visible}
         onBackdropPress={exitModal}
+        onBackButtonPress={exitModal}
         onModalWillHide={exitModal}
         onShow={onShow}>
         <View style={mStyle.centeredView}>
-          {animate && (
+          {animate && celebrates && (
             <View
               style={{
                 pointerEvents: 'none',
@@ -79,14 +94,28 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
           )}
 
           <View style={mStyle.modalView}>
-            <View style={mStyle.modalText}>
-              {playersTotalScore?.map((element, index) => {
-                const isWinner = index === 0;
+            <ScrollView
+              style={{maxHeight: listMaxHeight, flexGrow: 0, marginBottom: 15}}
+              contentContainerStyle={{alignItems: 'center'}}>
+              {playersTotalScore?.map(element => {
+                // Players on the same score share a place.
+                const place =
+                  1 +
+                  playersTotalScore.filter(
+                    p => p.currentScore > element.currentScore,
+                  ).length;
+                const isWinner = place === 1;
                 return (
                   <ScoreModalPlayer
                     key={element.playerId.toString()}
-                    place={index + 1}
+                    place={place}
                     player={element}
+                    accessible={true}
+                    accessibilityLabel={t('yatzyScreen.placeLabel', {
+                      place,
+                      player: element.name,
+                      score: element.currentScore,
+                    })}
                     style={[
                       mStyle.playerRow,
                       isWinner
@@ -96,7 +125,13 @@ export function PlayersScoreModal(options: playersScoreModalProps) {
                   />
                 );
               })}
-            </View>
+            </ScrollView>
+            {options.onNewGame && (
+              <NextButton
+                text={t('yatzyScreen.newGame')}
+                onPress={options.onNewGame}
+              />
+            )}
             <NextButton text={t('yatzyScreen.close')} onPress={exitModal} />
           </View>
         </View>

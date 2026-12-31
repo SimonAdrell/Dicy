@@ -23,6 +23,7 @@ export default function GameTypeItem({
   return (
     <TouchableOpacity
       style={styles.card}
+      accessibilityRole="button"
       onPress={onSelected}
       activeOpacity={0.82}>
       <View style={styles.topRow}>

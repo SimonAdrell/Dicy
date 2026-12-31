@@ -9,7 +9,7 @@ const playerDtoStorage = (key: string): ArrayStorage<PlayerDto> => {
     },
     get: () => {
       const playersString = storage.getString(key);
-      if (playersString != undefined) {
+      if (playersString !== undefined) {
         const players: Array<PlayerDto> = JSON.parse(playersString);
         return players;
       }

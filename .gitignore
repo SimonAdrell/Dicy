@@ -34,6 +34,10 @@ local.properties
 .cxx/
 *.keystore
 !debug.keystore
+*.jks
+*.p12
+*.pfx
+keystore.properties
 
 # node.js
 #
