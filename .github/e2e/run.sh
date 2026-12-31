@@ -8,8 +8,16 @@ HEAD_E2E=.github/e2e/dicy_e2e.py
 SEED_E2E=base/$HEAD_E2E
 [[ -f "$SEED_E2E" ]] || SEED_E2E=$HEAD_E2E
 
+# First of all: becoming root restarts adbd, which would end the log below.
+adb root
+sleep 3
+adb wait-for-device
+# A "System UI isn't responding" dialog must not cover the app.
+adb shell settings put global hide_error_dialogs 1
+
 adb logcat -c
 adb logcat -v time > logcat.txt &
+LOGCAT_PID=$!
 
 run() {
   set -e
@@ -25,9 +33,14 @@ run() {
 (run) 2>&1 | tee e2e.txt
 STATUS=${PIPESTATUS[0]}
 
-if grep -A3 "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
-  echo "::error::com.dicy crashed"
-  grep -A30 "FATAL EXCEPTION" logcat.txt | head -100
+if ! kill -0 "$LOGCAT_PID" 2>/dev/null; then
+  echo "::error::the log stopped early, so crashes could have been missed" | tee -a e2e.txt
+  STATUS=1
+fi
+# Java crashes name the app on the line after, native ones as ">>> app <<<".
+if grep -A3 "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy" || grep -q ">>> com.dicy <<<" logcat.txt; then
+  echo "::error::com.dicy crashed" | tee -a e2e.txt
+  grep -A30 -E "FATAL EXCEPTION|>>> com.dicy <<<" logcat.txt | head -100
   STATUS=1
 fi
 

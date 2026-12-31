@@ -76,7 +76,7 @@ grep -qE 'ReactNativeJS.*Running "dicy"' logcat.txt \
   && { echo "  [ok] ReactNativeJS evaluated entry module"; STARTED=$((STARTED + 1)); } \
   || echo "  [missing] ReactNativeJS Running \"dicy\""
 FATAL=0
-if grep -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
+if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
   echo "::error::com.dicy hit a FATAL EXCEPTION" >&2
   grep -B2 -A40 -E "FATAL EXCEPTION" logcat.txt | head -300
   FATAL=1

@@ -179,7 +179,7 @@ jobs:
               ACT="missing"; JS="missing"; FATAL_DICY="none"
               grep -q "Displayed com.dicy/.MainActivity" logcat.txt && ACT="ok"
               grep -qE 'ReactNativeJS.*Running "dicy"' logcat.txt && JS="ok"
-              if grep -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
+              if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
                 FATAL_DICY=$(grep -A1 -E "FATAL EXCEPTION" logcat.txt | grep "com.dicy" | head -1)
               fi
               if [ "$ACT" = "ok" ] && [ "$JS" = "ok" ] && [ "$FATAL_DICY" = "none" ]; then
@@ -214,7 +214,7 @@ jobs:
           if [ -f logcat.txt ]; then
             grep -q "Displayed com.dicy/.MainActivity" logcat.txt && ACT="ok"
             grep -qE 'ReactNativeJS.*Running "dicy"' logcat.txt && JS="ok"
-            if grep -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
+            if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
               FATAL_DICY=$(grep -A1 -E "FATAL EXCEPTION" logcat.txt | grep "com.dicy" | head -1)
             fi
           else

@@ -8,7 +8,8 @@ Stages:
           still there
 
 `seed` runs from the base branch's copy of this file, so it always matches
-the app it drives; seeded.json is the contract between the two.
+the app it drives; seeded.json is the contract between the two. It holds
+category ids and numbers, never texts from the screen.
 """
 import json
 import re
@@ -22,6 +23,10 @@ SEEDED = "seeded.json"
 PICTURES = f"/data/media/0/Android/data/{APP}/files/Pictures"
 KEPT_PICTURE = "0f6c1b52-6d0e-4c53-9f0a-3f1f0c7b2a11.jpg"
 RAW_CAPTURE = "image-7a0e7f0e-1111-4222-8333-444455556666123.jpg"
+
+# Texts of this version of the app that `verify` looks for.
+CATEGORY = {"ones": "Ones", "twos": "Twos"}
+CROSSED_OUT = "crossed out"
 
 # Yatzy with five dice, best possible sheet: 105 + 50 bonus + 219 = 374.
 FULL_SHEET = [
@@ -71,7 +76,8 @@ def nodes():
 
 def match(tree, label=None, id=None):
     for text, desc, rid, box in tree:
-        if (label is not None and label in (text, desc)) or (id is not None and id == rid):
+        # Android draws dialog buttons in capitals.
+        if (label is not None and label.lower() in (text.lower(), desc.lower())) or (id is not None and id == rid):
             return box
     return None
 
@@ -176,22 +182,19 @@ def seed():
     tap("Start game")
     enter("Anna", "Ones", 3)
     enter("Bo", "Twos", 8)
-    enter("Bo", "Ones", 0, shown="crossed out")
+    enter("Bo", "Ones", 0, shown=CROSSED_OUT)
     shell(f"am force-stop {APP}")
     with open(SEEDED, "w", encoding="utf-8") as file:
         json.dump({
-            "game": "Maxi Yatzy",
             "players": ["Anna", "Bo"],
-            "cells": [["Anna", "Ones", "3"], ["Bo", "Twos", "8"], ["Bo", "Ones", "crossed out"]],
+            # null: crossed out
+            "cells": [["Anna", "ones", 3], ["Bo", "twos", 8], ["Bo", "ones", None]],
         }, file)
     step("previous version: two players and three scores saved")
 
 
 def put_pictures():
     """A saved player picture and a camera leftover, as the picker names them."""
-    adb("root")
-    time.sleep(3)
-    adb("wait-for-device")
     shell(f"mkdir -p {PICTURES}")
     for name in (KEPT_PICTURE, RAW_CAPTURE):
         shell(f"echo x > {PICTURES}/{name}")
@@ -201,14 +204,14 @@ def put_pictures():
 def verify():
     with open(SEEDED, encoding="utf-8") as file:
         seeded = json.load(file)
+    if "versionCode=2 " not in shell(f"dumpsys package {APP}"):
+        raise Failure("the new version is not the one installed")
     start()
     tap("Continue game")
     for player, category, value in seeded["cells"]:
-        wait(cell(player, category, value), scroll=True)
+        shown = CROSSED_OUT if value is None else value
+        wait(cell(player, CATEGORY[category], shown), scroll=True)
     step("scores survived the update")
-    for player in seeded["players"]:
-        wait(player)
-    step("players survived the update")
     for _ in range(10):
         files = shell(f"ls {PICTURES}")
         if RAW_CAPTURE not in files:
@@ -220,6 +223,15 @@ def verify():
     if RAW_CAPTURE in files:
         raise Failure("the camera leftover was not removed")
     step("camera leftovers removed")
+    # The sheet keeps its own copy of the names. The saved players are the
+    # ones in the picker, which only opens for a new game: so do this last.
+    restart()
+    tap("Maxi Yatzy")
+    tap("Start new game")
+    wait("Pick players")
+    for player in seeded["players"]:
+        wait(f"Edit {player}")
+    step("saved players survived the update")
 
 
 STAGES = {"play": play, "seed": seed, "pictures": put_pictures, "verify": verify}
