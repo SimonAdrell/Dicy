@@ -1,12 +1,15 @@
 import {StyleSheet} from 'react-native';
 import {LABEL_WIDTH} from '@styles/yatzyStyle/yatzyStyle';
 
+/** Height of a section label above a group of rows. */
+export const SECTION_LABEL_HEIGHT = 26;
+
 export default StyleSheet.create({
-  container: {flex: 1, paddingTop: 20, padding: 10},
+  container: {flex: 1, paddingTop: 4, padding: 10},
   title: {width: LABEL_WIDTH, justifyContent: 'center'},
   backButton: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -18,8 +21,8 @@ export default StyleSheet.create({
     alignItems: 'center',
     paddingBottom: 4,
   },
-  playerName: {fontSize: 11, fontWeight: '600', marginTop: 4},
-  headerRow: {flexDirection: 'row', paddingBottom: 8},
+  playerName: {fontSize: 11, fontWeight: '600', marginTop: 2},
+  headerRow: {flexDirection: 'row', paddingBottom: 4},
   board: {width: '100%'},
   doneCell1: {backgroundColor: '#CCD5AE'},
   doneCell2: {backgroundColor: '#E9EDC9'},
@@ -27,9 +30,9 @@ export default StyleSheet.create({
   removedCell2: {backgroundColor: '#d3d3d3'},
   sectionLabel: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: 8,
-    paddingVertical: 8,
+    height: SECTION_LABEL_HEIGHT,
     paddingHorizontal: 10,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
@@ -45,6 +48,5 @@ export default StyleSheet.create({
   sectionLabelHint: {
     fontSize: 10,
     color: '#3d6e68',
-    fontFamily: 'monospace',
   },
 });

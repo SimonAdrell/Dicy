@@ -77,9 +77,7 @@
     "cellLabel": "{{player}}, {{category}}: {{value}}",
     "cellEmpty": "tom",
     "cellCrossedOut": "struken",
-    "showScores": "Visa ställning",
     "newGame": "Nytt spel",
-    "total": "Totalt",
     "bonusEarnedLabel": "{{player}}, bonus: {{bonus}} poäng",
     "bonusMissingLabel": "{{player}}, bonus: {{missing}} poäng kvar",
     "placeLabel": "Plats {{place}}: {{player}}, {{score}} poäng"
@@ -104,9 +102,12 @@
       "en": "English"
     },
     "bonusScoreSettings": {
-      "header": "Bonuspoäng (nya spel)",
+      "header": "Bonus för övre delen",
       "maxiYatzy": "Maxi Yatzy",
-      "yatzy": "Yatzy"
+      "yatzy": "Yatzy",
+      "needed": "Krävs",
+      "bonus": "Bonus",
+      "note": "Gäller nya spel."
     },
     "open": "Inställningar"
   },

@@ -1,7 +1,7 @@
 import {StyleSheet, Text, View} from 'react-native';
 import {gameHelperType} from '@helpers/Game/gameHelperType';
 import {sortPlayerScoresByPlayersOrder} from '@helpers/Player/PlayerHelper';
-import {yatzyStyle} from '@styles/yatzyStyle/yatzyStyle';
+import {useRowHeight, yatzyStyle} from '@styles/yatzyStyle/yatzyStyle';
 import {useTranslation} from 'react-i18next';
 
 type rowProps = Readonly<{
@@ -15,12 +15,18 @@ type rowProps = Readonly<{
  */
 export default function BonusRow({backgroundColor, GameHelper}: rowProps) {
   const {t} = useTranslation();
+  const rowHeight = useRowHeight();
   const game = GameHelper.getGame();
   const playersScore = GameHelper.scoreHandler().getPlayersUpperScore();
   const sorted = [...playersScore].sort(sortPlayerScoresByPlayersOrder);
 
   return (
-    <View style={[yatzyStyle.row, styles.row, {backgroundColor}]}>
+    <View
+      style={[
+        yatzyStyle.row,
+        styles.row,
+        {height: rowHeight, backgroundColor},
+      ]}>
       <View style={yatzyStyle.headCell}>
         <Text style={yatzyStyle.head} numberOfLines={1}>
           {t('yatzyScreen.bonus')}

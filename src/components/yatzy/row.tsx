@@ -13,7 +13,7 @@ import {GameState} from '@helpers/Game/GameState';
 import {categoryLabelKey, GameScore} from '@helpers/Game/GameScore';
 import {gameType} from '@helpers/Game/gameType';
 import {sortPlayerScoresByPlayersOrder} from '@helpers/Player/PlayerHelper';
-import {yatzyStyle} from '@styles/yatzyStyle/yatzyStyle';
+import {useRowHeight, yatzyStyle} from '@styles/yatzyStyle/yatzyStyle';
 import {useTranslation} from 'react-i18next';
 type RowProps = Readonly<
   ViewProps & {
@@ -34,6 +34,7 @@ function cellStyle(element: PlayerScore, row: RowProps): StyleProp<TextStyle> {
 
 export default function Row(row: RowProps) {
   const {t} = useTranslation();
+  const rowHeight = useRowHeight();
   const categoryName = t(
     categoryLabelKey(row.GameState.score.id, row.gameType),
   );
@@ -48,7 +49,10 @@ export default function Row(row: RowProps) {
   return (
     <View
       {...row}
-      style={[yatzyStyle.row, {backgroundColor: row.backgroundColor}]}>
+      style={[
+        yatzyStyle.row,
+        {height: rowHeight, backgroundColor: row.backgroundColor},
+      ]}>
       <View style={yatzyStyle.headCell}>
         <Text
           style={yatzyStyle.head}

@@ -143,22 +143,36 @@ describe('YatzyScreen integration', () => {
     await expect(fireEvent.press(cells[0])).resolves.toBeUndefined();
   });
 
-  it('shows an entered score on the sheet, in the upper sum and in the total', async () => {
+  it('shows an entered score on the sheet and in the upper sum', async () => {
     await renderYatzyScreen([makePlayer(0, 'Alice')]);
 
     await enterScore('4');
 
-    // In the "ones" cell, in the sum row and in the total row.
-    expect(await screen.findAllByText('4')).toHaveLength(3);
+    // In the "ones" cell and in the sum row.
+    expect(await screen.findAllByText('4')).toHaveLength(2);
   });
 
-  it('keeps a running total per player at the foot of the sheet', async () => {
+  it('keeps the total score off the sheet until the winner is shown', async () => {
     await renderYatzyScreen([makePlayer(0, 'Alice'), makePlayer(1, 'Bob')]);
-    expect(texts('totalCell')).toEqual(['0', '0']);
 
     await enterScore('4');
 
-    expect(texts('totalCell')).toEqual(['4', '0']);
+    expect(screen.queryByTestId('totalCell')).toBeNull();
+    expect(screen.queryByText('yatzyScreen.total')).toBeNull();
+  });
+
+  it('shrinks the rows so the whole sheet fits on the screen', async () => {
+    await renderYatzyScreen([makePlayer(0, 'Alice')]);
+
+    // Maxi Yatzy: 20 categories + sum + bonus, and three section labels.
+    await fireEvent(screen.getByTestId('sheetBoard'), 'layout', {
+      nativeEvent: {layout: {height: 22 * 30 + 3 * 26 + 4}},
+    });
+
+    // The row around the first score cell.
+    expect(screen.getAllByTestId('scoreCell')[0].parent).toHaveStyle({
+      height: 30,
+    });
   });
 
   it('shows how far each player is from the bonus', async () => {
@@ -192,8 +206,7 @@ describe('YatzyScreen integration', () => {
     it('offers the standings, without a new game, while the game is on', async () => {
       await renderYatzyScreen([makePlayer(0, 'Alice')]);
 
-      expect(screen.queryByText('yatzyScreen.showWinner')).toBeNull();
-      await fireEvent.press(screen.getByText('yatzyScreen.showScores'));
+      await fireEvent.press(screen.getByText('yatzyScreen.showWinner'));
 
       expect(await screen.findByText('yatzyScreen.close')).toBeTruthy();
       expect(screen.queryByText('yatzyScreen.newGame')).toBeNull();
@@ -202,16 +215,14 @@ describe('YatzyScreen integration', () => {
     it('starts the next game for the same players from the winner dialog', async () => {
       const players = [makePlayer(0, 'Alice'), makePlayer(1, 'Bob')];
       await renderGame(seedAlmostFinishedGame(players));
-      expect(screen.getByText('yatzyScreen.showScores')).toBeTruthy();
 
       // The last open cell completes the sheet.
       await enterScore('5');
-      expect(texts('totalCell')).toEqual(['5', '0']);
       await fireEvent.press(await screen.findByText('yatzyScreen.showWinner'));
       await fireEvent.press(await screen.findByText('yatzyScreen.newGame'));
 
-      expect(await screen.findByText('yatzyScreen.showScores')).toBeTruthy();
-      expect(texts('totalCell')).toEqual(['0', '0']);
+      // An empty sheet again.
+      expect(screen.queryByText('5')).toBeNull();
       // Both players are still on the sheet: 20 rows each.
       expect(screen.getAllByTestId('scoreCell')).toHaveLength(40);
       expect(lastGuardedState()).toBe(false);

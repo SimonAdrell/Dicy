@@ -1,7 +1,7 @@
 import {Text, View} from 'react-native';
 import {gameHelperType} from '@helpers/Game/gameHelperType';
 import {sortPlayerScoresByPlayersOrder} from '@helpers/Player/PlayerHelper';
-import {yatzyStyle} from '@styles/yatzyStyle/yatzyStyle';
+import {useRowHeight, yatzyStyle} from '@styles/yatzyStyle/yatzyStyle';
 import {useTranslation} from 'react-i18next';
 type rowProps = Readonly<{
   backgroundColor: string;
@@ -9,10 +9,11 @@ type rowProps = Readonly<{
 }>;
 export default function SumRow({backgroundColor, GameHelper}: rowProps) {
   const {t} = useTranslation();
+  const rowHeight = useRowHeight();
   const playersScore = GameHelper.scoreHandler().getPlayersUpperScore();
   const label = t('yatzyScreen.sum');
   return (
-    <View style={[yatzyStyle.summaryRow, {backgroundColor}]}>
+    <View style={[yatzyStyle.summaryRow, {height: rowHeight, backgroundColor}]}>
       <View style={yatzyStyle.headCell}>
         <Text style={yatzyStyle.headStrong} numberOfLines={1}>
           {label}

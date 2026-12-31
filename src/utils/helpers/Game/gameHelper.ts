@@ -11,6 +11,7 @@ import {playerTotalScore} from './playerTotalScore';
 import {scoreHandler} from './scoreHandler';
 import {state} from './state';
 import {
+  bonusLimitKey,
   bonusScoreKey,
   bonusScoreStorage,
 } from '@helpers/Storage/bonus/bonusScoreStorage';
@@ -18,6 +19,12 @@ import {
 const getBonusScore = (typeOfGame: gameType): number => {
   const stored = bonusScoreStorage(bonusScoreKey(typeOfGame)).get();
   return stored ?? defaultBonusScore(typeOfGame);
+};
+
+/** Points needed for the bonus: the settings' value, else the rule. */
+export const getBonusLimit = (typeOfGame: gameType): number => {
+  const stored = bonusScoreStorage(bonusLimitKey(typeOfGame)).get();
+  return stored ?? bonusLimit(typeOfGame);
 };
 
 /** True once any cell has a score or is crossed out. */
@@ -221,7 +228,7 @@ const gameHelper = (game: Game | undefined): gameHelperType => {
         gameType: typeOfGame,
         state: state.created,
         bonusScore: getBonusScore(typeOfGame),
-        bonusLimit: bonusLimit(typeOfGame),
+        bonusLimit: getBonusLimit(typeOfGame),
       };
       return savedGame;
     },
