@@ -24,12 +24,13 @@ interface AvatarProps extends ImageProps {
 
 export const AvatarCreation = (props: AvatarProps) => {
   const {t} = useTranslation();
-  const [uri, setUri] = React.useState(props.source?.uri || undefined);
+  // The parent owns the picture, so the preview is always what gets saved.
+  const uri = props.source?.uri;
+  const [failedUri, setFailedUri] = React.useState<string>();
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
 
   const imageTaken = (image: takenImage) => {
-    setUri(image.uri);
     props.onChange?.(image);
   };
 
@@ -45,11 +46,12 @@ export const AvatarCreation = (props: AvatarProps) => {
       accessibilityRole="button"
       accessibilityLabel={t('player.takePicture')}
       onPress={pickPicture}>
-      {uri ? (
+      {uri && uri !== failedUri ? (
         <Image
           style={[styles(isDarkMode).avatar, styles(isDarkMode).bigAvatar]}
           {...props}
-          source={uri ? {uri} : props.source}
+          source={{uri}}
+          onError={() => setFailedUri(uri)}
         />
       ) : (
         <Icon

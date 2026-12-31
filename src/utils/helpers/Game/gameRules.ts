@@ -15,6 +15,9 @@ export const diceCount = (type: gameType): number => (isYatzy(type) ? 5 : 6);
  * four (Maxi Yatzy) of each face. */
 export const bonusLimit = (type: gameType): number => (isYatzy(type) ? 63 : 84);
 
+/** Highest possible upper-section total: every die shows the right face. */
+export const maxUpperTotal = (type: gameType): number => diceCount(type) * 21;
+
 /** Bonus awarded unless the player has set their own in the settings. */
 export const defaultBonusScore = (type: gameType): number =>
   isYatzy(type) ? 50 : 100;

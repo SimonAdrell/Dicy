@@ -31,14 +31,17 @@ class MainApplication : Application(), ReactApplication {
   }
 
   /**
-   * The camera picker writes every full-size capture to the app's external
-   * Pictures folder and never removes it. Player pictures are stored with the
-   * player, so nothing refers to those files: delete them.
+   * The camera picker writes every full-size capture ("image-<uuid>...") to
+   * the app's external Pictures folder and never removes it: delete those.
+   * Its cropped pictures ("<uuid>.jpg") are in the same folder and must stay:
+   * players saved by earlier versions still point to them.
    */
   private fun removeCameraLeftovers() {
     thread(name = "camera-cleanup") {
       runCatching {
-        getExternalFilesDir(Environment.DIRECTORY_PICTURES)?.listFiles()?.forEach { it.delete() }
+        getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+            ?.listFiles { file -> file.name.startsWith("image-") }
+            ?.forEach { it.delete() }
       }
     }
   }

@@ -40,4 +40,24 @@ describe('BonusScoreSettings', () => {
       gameHelper(undefined).generateNewGame(gameType.maxiYatzy).bonusLimit,
     ).toBe(84);
   });
+
+  it.each([
+    ['left empty halfway', ['8', '']],
+    ['zero', ['0']],
+    ['more than the dice can give', ['127']],
+  ])('puts the earlier limit back when it is %s', async (_name, typed) => {
+    await render(<BonusScoreSettings />);
+    const input = () => screen.getByTestId(`bonusLimit_${gameType.maxiYatzy}`);
+    const before = input().props.value;
+
+    for (const value of typed) {
+      await fireEvent.changeText(input(), value);
+    }
+
+    expect(
+      gameHelper(undefined).generateNewGame(gameType.maxiYatzy).bonusLimit,
+    ).toBe(Number(before));
+    await fireEvent(input(), 'endEditing');
+    expect(input().props.value).toBe(before);
+  });
 });
