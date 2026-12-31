@@ -8,7 +8,7 @@ export interface IPlayerHandler {
 }
 
 const playerStorageHandler = (): IPlayerHandler => {
-  const playerStorage: ArrayStorage<PlayerDto> = playerDtoStorage('players');
+  const playerStorage: ArrayStorage<PlayerDto> = playerDtoStorage('players2');
   return {
     getPlayers: () => playerStorage.get(),
     savePlayers: (players: Array<PlayerDto>) => playerStorage.save(players),

@@ -41,7 +41,7 @@ export default function PlayerScreen({navigation}: Props) {
   );
   useEffect(() => {
     let listener = playerHandler.setListener((changedKey: string) => {
-      if (changedKey === 'players') {
+      if (changedKey === 'players2') {
         setPlayers(playerHandler.getPlayers());
       }
     });
