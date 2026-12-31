@@ -67,7 +67,26 @@ actual problem.
 
 **When opening a PR for Android-affecting changes, ask the user whether
 they want the smoke-test label applied before merging.** Don't apply
-it unprompted.
+it unprompted. Exception: work Simon has asked to have merged without him
+(see "Changes made without Simon") always gets the label.
+
+## End-to-end test
+
+`.github/workflows/e2e.yml` starts with the same `smoke-test` label. It
+builds the base branch and the PR, then drives the app in an emulator with
+`.github/e2e/dicy_e2e.py` (plain adb, no test framework):
+
+1. **Update**: players and scores made in the base version must still be
+   there after the PR's APK is installed over it, and files with saved
+   player pictures must not be deleted.
+2. **Whole game**: a full Yatzy sheet, closing the app halfway, 374 points.
+
+Unlike the smoke test, only a green job counts. A lost emulator also gives
+red: run it again. Read the job summary first; the `e2e-output` artifact has
+a screenshot of the failed step. The script finds
+things by English text, accessibility label or `testID`: when a PR changes
+those, change the script in the same PR. The update's first half runs the
+base branch's copy of the script.
 
 ## iOS smoke-test workflow (no Mac needed)
 
@@ -178,3 +197,26 @@ Fix any SonarCloud findings before requesting review. Check open issues at
   Android dependency, regenerate the locks or the build fails with
   "Resolved dependencies were missing from lock state":
   `cd android && ./gradlew dependencies :app:dependencies buildEnvironment --write-locks`
+
+## Changes made without Simon
+
+Agents may merge to `main` on their own only when all of this holds:
+
+- It is a security update, or a change Simon has asked to have merged.
+- On the PR's current head commit: ESLint, CodeQL and "Update and play a
+  whole game" concluded `success`, and the Android smoke test's verdict is
+  PASS. `skipped` is not a pass: other labels start runs that skip every job.
+- If `Gemfile.lock`, `ios/` or a package with native code changed: the iOS
+  smoke test's verdict is PASS too.
+- `main` has not moved since those checks started. Otherwise update the
+  branch and run them again; a new push needs the labels re-applied.
+- A separate agent has reviewed that exact commit and approved it.
+
+Always left to Simon: changes to these rules or to `.github/`, publishing to
+other people, signing keys and secrets, new app permissions or network
+access, anything meant to delete saved data, new paid services, and major
+upgrades of direct dependencies.
+
+A bug that got past the checks gets a test that fails without the fix, in the
+same PR as the fix. If `main` turns out broken, revert first and fix after.
+Never weaken or remove a test to get a PR through.
