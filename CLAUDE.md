@@ -69,6 +69,23 @@ actual problem.
 they want the smoke-test label applied before merging.** Don't apply
 it unprompted.
 
+## End-to-end test
+
+`.github/workflows/e2e.yml` starts with the same `smoke-test` label. It
+builds the base branch and the PR, then drives the app in an emulator with
+`.github/e2e/dicy_e2e.py` (plain adb, no test framework):
+
+1. **Update**: players and scores made in the base version must still be
+   there after the PR's APK is installed over it, and saved player pictures
+   must not be deleted.
+2. **Whole game**: a full Yatzy sheet, closing the app halfway, 374 points.
+
+Unlike the smoke test, red means red. Read the job summary first; the
+`e2e-output` artifact has a screenshot of the failed step. The script finds
+things by English text, accessibility label or `testID`: when a PR changes
+those, change the script in the same PR. The update's first half runs the
+base branch's copy of the script.
+
 ## iOS smoke-test workflow (no Mac needed)
 
 Nobody on the project has a Mac, so all iOS native work is verified with
@@ -178,3 +195,20 @@ Fix any SonarCloud findings before requesting review. Check open issues at
   Android dependency, regenerate the locks or the build fails with
   "Resolved dependencies were missing from lock state":
   `cd android && ./gradlew dependencies :app:dependencies buildEnvironment --write-locks`
+
+## Changes made without Simon
+
+Agents may merge to `main` on their own only when all of this holds:
+
+- Lint, the smoke tests and the end-to-end test are green on the exact commit.
+- A separate agent has reviewed that commit and approved it.
+- It is a security update, or a change Simon has asked for or whose plan he
+  has approved.
+
+Always left to Simon: publishing to other people, signing keys and secrets,
+new app permissions or network access, anything that can delete saved data on
+purpose, new paid services, and major upgrades of direct dependencies.
+
+A bug that got past the checks gets a test that fails without the fix, in the
+same PR as the fix. If `main` turns out broken, revert first and fix after.
+Never weaken or remove a test to get a PR through.
