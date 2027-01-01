@@ -7,6 +7,8 @@ set -uo pipefail
 HEAD_E2E=.github/e2e/dicy_e2e.py
 SEED_E2E=base/$HEAD_E2E
 [[ -f "$SEED_E2E" ]] || SEED_E2E=$HEAD_E2E
+# Versions before the new app id: see "Give the old version the new app id".
+grep -q '^APP = "com.dicy"' "$SEED_E2E" && SEED_E2E=$HEAD_E2E
 
 # First of all: becoming root restarts adbd, which would end the log below.
 adb root
@@ -38,9 +40,10 @@ if ! kill -0 "$LOGCAT_PID" 2>/dev/null; then
   STATUS=1
 fi
 # Java crashes name the app on the line after, native ones as ">>> app <<<".
-if grep -A3 "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy" || grep -q ">>> com.dicy <<<" logcat.txt; then
-  echo "::error::com.dicy crashed" | tee -a e2e.txt
-  grep -A30 -E "FATAL EXCEPTION|>>> com.dicy <<<" logcat.txt | head -100
+# (No pipe into grep -q: with pipefail an early match can count as a failure.)
+if grep -q "se.codebysimon.dicy" <<< "$(grep -A3 "FATAL EXCEPTION" logcat.txt)" || grep -q ">>> se.codebysimon.dicy <<<" logcat.txt; then
+  echo "::error::se.codebysimon.dicy crashed" | tee -a e2e.txt
+  grep -A30 -E "FATAL EXCEPTION|>>> se.codebysimon.dicy <<<" logcat.txt | head -100
   STATUS=1
 fi
 

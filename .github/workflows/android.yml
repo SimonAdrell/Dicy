@@ -177,10 +177,10 @@ jobs:
             echo ""
             if [ -f logcat.txt ]; then
               ACT="missing"; JS="missing"; FATAL_DICY="none"
-              grep -q "Displayed com.dicy/.MainActivity" logcat.txt && ACT="ok"
+              grep -q "Displayed se.codebysimon.dicy/com.dicy.MainActivity" logcat.txt && ACT="ok"
               grep -qE 'ReactNativeJS.*Running "dicy"' logcat.txt && JS="ok"
-              if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
-                FATAL_DICY=$(grep -A1 -E "FATAL EXCEPTION" logcat.txt | grep "com.dicy" | head -1)
+              if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "se.codebysimon.dicy"; then
+                FATAL_DICY=$(grep -A1 -E "FATAL EXCEPTION" logcat.txt | grep "se.codebysimon.dicy" | head -1)
               fi
               if [ "$ACT" = "ok" ] && [ "$JS" = "ok" ] && [ "$FATAL_DICY" = "none" ]; then
                 echo "### Verdict: PASS"
@@ -192,7 +192,7 @@ jobs:
               echo "| --- | --- |"
               echo "| MainActivity Displayed | \`$ACT\` |"
               echo "| ReactNativeJS Running \"dicy\" | \`$JS\` |"
-              echo "| com.dicy FATAL EXCEPTION | \`$FATAL_DICY\` |"
+              echo "| se.codebysimon.dicy FATAL EXCEPTION | \`$FATAL_DICY\` |"
               echo ""
               echo "_Note: job-status \`failure\` with verdict PASS usually means the emulator-runner action lost ADB after launch — the app itself booted. See CLAUDE.md._"
             else
@@ -212,10 +212,10 @@ jobs:
           SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-7)
           ACT="missing"; JS="missing"; FATAL_DICY="none"
           if [ -f logcat.txt ]; then
-            grep -q "Displayed com.dicy/.MainActivity" logcat.txt && ACT="ok"
+            grep -q "Displayed se.codebysimon.dicy/com.dicy.MainActivity" logcat.txt && ACT="ok"
             grep -qE 'ReactNativeJS.*Running "dicy"' logcat.txt && JS="ok"
-            if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
-              FATAL_DICY=$(grep -A1 -E "FATAL EXCEPTION" logcat.txt | grep "com.dicy" | head -1)
+            if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "se.codebysimon.dicy"; then
+              FATAL_DICY=$(grep -A1 -E "FATAL EXCEPTION" logcat.txt | grep "se.codebysimon.dicy" | head -1)
             fi
           else
             ACT="no-logcat"; JS="no-logcat"
@@ -225,7 +225,7 @@ jobs:
           else
             VERDICT="FAIL"
           fi
-          BODY=$(printf "**Android smoke-test %s** for \`%s\`\n\nJob status: \`%s\`\nRun: %s\n\n- MainActivity Displayed: \`%s\`\n- ReactNativeJS Running \"dicy\": \`%s\`\n- com.dicy FATAL EXCEPTION: \`%s\`\n" \
+          BODY=$(printf "**Android smoke-test %s** for \`%s\`\n\nJob status: \`%s\`\nRun: %s\n\n- MainActivity Displayed: \`%s\`\n- ReactNativeJS Running \"dicy\": \`%s\`\n- se.codebysimon.dicy FATAL EXCEPTION: \`%s\`\n" \
             "$VERDICT" "$SHA_SHORT" "${{ job.status }}" "$RUN_URL" "$ACT" "$JS" "$FATAL_DICY")
           PAYLOAD=$(BODY="$BODY" python3 -c "import json,os;print(json.dumps({'body': os.environ['BODY']}))")
           curl --proto '=https' -sSL -X POST \

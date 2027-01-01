@@ -41,7 +41,7 @@ fi
 echo "$ENDGROUP"
 
 echo "::group::Launch MainActivity (-W blocks until Displayed)"
-adb shell am start -W -n com.dicy/.MainActivity
+adb shell am start -W -n se.codebysimon.dicy/com.dicy.MainActivity
 echo "$ENDGROUP"
 
 # JS evaluate fires within milliseconds of Displayed historically,
@@ -69,20 +69,20 @@ echo "$ENDGROUP"
 
 echo "::group::Verdict from logcat (the only thing the exit code depends on)"
 STARTED=0
-grep -q "Displayed com.dicy/.MainActivity" logcat.txt \
+grep -q "Displayed se.codebysimon.dicy/com.dicy.MainActivity" logcat.txt \
   && { echo "  [ok] MainActivity Displayed"; STARTED=$((STARTED + 1)); } \
   || echo "  [missing] MainActivity Displayed"
 grep -qE 'ReactNativeJS.*Running "dicy"' logcat.txt \
   && { echo "  [ok] ReactNativeJS evaluated entry module"; STARTED=$((STARTED + 1)); } \
   || echo "  [missing] ReactNativeJS Running \"dicy\""
 FATAL=0
-if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "com.dicy"; then
-  echo "::error::com.dicy hit a FATAL EXCEPTION" >&2
+if grep -q "se.codebysimon.dicy" <<< "$(grep -A3 -E "FATAL EXCEPTION" logcat.txt)"; then
+  echo "::error::se.codebysimon.dicy hit a FATAL EXCEPTION" >&2
   grep -B2 -A40 -E "FATAL EXCEPTION" logcat.txt | head -300
   FATAL=1
-elif grep -qE "AndroidRuntime.*com\.dicy.*FATAL" logcat.txt; then
-  echo "::error::com.dicy hit an AndroidRuntime FATAL" >&2
-  grep -B2 -A40 -E "AndroidRuntime.*com\.dicy" logcat.txt | head -300
+elif grep -qE "AndroidRuntime.*se\.codebysimon\.dicy.*FATAL" logcat.txt; then
+  echo "::error::se.codebysimon.dicy hit an AndroidRuntime FATAL" >&2
+  grep -B2 -A40 -E "AndroidRuntime.*se\.codebysimon\.dicy" logcat.txt | head -300
   FATAL=1
 fi
 echo "$ENDGROUP"

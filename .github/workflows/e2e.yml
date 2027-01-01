@@ -58,6 +58,12 @@ jobs:
         with:
           packages: 'platform-tools'
 
+      # Android sees another id as another app, so a build from before the id
+      # changed could not be updated. Does nothing for later versions.
+      - name: Give the old version the new app id
+        if: matrix.version == 'base'
+        run: sed -i 's/applicationId "com.dicy"/applicationId "se.codebysimon.dicy"/' android/app/build.gradle
+
       - name: Build APK
         working-directory: android
         env:
