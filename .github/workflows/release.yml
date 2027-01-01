@@ -52,7 +52,9 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      # Debug-signed here; the `sign` job replaces that signature.
+      # Debug-signed here; the `sign` job replaces that signature. The version
+      # code follows the run number: start a new run instead of re-running an
+      # uploaded one, and raise the 1000 if this file is ever renamed.
       - name: Build bundle
         working-directory: android
         env:

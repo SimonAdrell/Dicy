@@ -88,6 +88,14 @@ things by English text, accessibility label or `testID`: when a PR changes
 those, change the script in the same PR. The update's first half runs the
 base branch's copy of the script.
 
+## Google Play bundle
+
+`.github/workflows/release.yml` is started by hand on `main` and makes the
+signed bundle. `build` runs npm and Gradle code and must never get the upload
+key; `sign` has the key and must never run code from the repository's
+dependencies. Keep that split. Setup is in README.md. The app id is
+`se.codebysimon.dicy` and must never change; the Kotlin package is `com.dicy`.
+
 ## iOS smoke-test workflow (no Mac needed)
 
 Nobody on the project has a Mac, so all iOS native work is verified with

@@ -107,19 +107,31 @@ The app is published as `se.codebysimon.dicy` (Android and iOS). That id can
 never change after the first upload. The Kotlin package is still `com.dicy`.
 
 The **Google Play bundle** workflow (Actions tab, Run workflow, on `main`)
-builds `Dicy.aab` and signs it with the upload key. It needs two secrets in
-the GitHub environment `google-play`, which should only allow `main`:
+builds `Dicy.aab` and signs it with the upload key. Set it up once, in this
+order:
 
-| Secret | Value |
-| --- | --- |
-| `DICY_UPLOAD_KEYSTORE` | The keystore file, base64 encoded |
-| `DICY_UPLOAD_PASSWORD` | Its password |
+1. Make the key. `keytool` is in the `bin` folder of any JDK, or of `jbr` in
+   Android Studio. Use a password with only English letters and digits.
+   ```
+   keytool -genkeypair -keystore dicy-upload.jks -storetype PKCS12 -alias dicy -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. Save `dicy-upload.jks` and the password in a password manager, never in
+   this repository.
+3. In the repository settings, create the environment `google-play`. Limit it
+   to the `main` branch and add yourself as required reviewer **before**
+   adding any secret.
+4. Add two secrets in that environment (not as repository secrets):
 
-The key in it must be called `dicy`:
+   | Secret | Value |
+   | --- | --- |
+   | `DICY_UPLOAD_KEYSTORE` | The keystore as one line of base64 |
+   | `DICY_UPLOAD_PASSWORD` | Its password |
 
-```
-keytool -genkeypair -keystore dicy-upload.jks -storetype PKCS12 -alias dicy -keyalg RSA -keysize 4096 -validity 10000
-```
+   This copies the first value to the clipboard in PowerShell (do not use
+   `certutil`, which adds extra lines):
+   ```
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\dicy-upload.jks")) | Set-Clipboard
+   ```
 
 ## Splash Screen
 

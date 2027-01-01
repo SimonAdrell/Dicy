@@ -43,8 +43,8 @@ jobs:
 
           retry=false
           for id in $job_ids; do
-            if gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' \
-                | grep -q 'not acquired by Runner'; then
+            messages=$(gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message')
+            if grep -q 'not acquired by Runner' <<< "$messages"; then
               echo "Job $id was never acquired by a runner."
               retry=true
             fi
