@@ -32,7 +32,10 @@ sleep 25
 xcrun simctl io "$UDID" screenshot screen.png
 
 ALIVE="no"
-xcrun simctl spawn "$UDID" launchctl list | grep -qF "$BID" && ALIVE="yes"
+# Not piped into grep -q: that stops at the first match, launchctl then dies
+# of a broken pipe, and pipefail would turn "found" into "not found".
+RUNNING=$(xcrun simctl spawn "$UDID" launchctl list)
+grep -qF "$BID" <<< "$RUNNING" && ALIVE="yes"
 
 kill "$LOGPID" 2>/dev/null
 

@@ -76,13 +76,13 @@ grep -qE 'ReactNativeJS.*Running "dicy"' logcat.txt \
   && { echo "  [ok] ReactNativeJS evaluated entry module"; STARTED=$((STARTED + 1)); } \
   || echo "  [missing] ReactNativeJS Running \"dicy\""
 FATAL=0
-if grep -A3 -E "FATAL EXCEPTION" logcat.txt | grep -q "se.codebysimon.dicy"; then
+if grep -q "se.codebysimon.dicy" <<< "$(grep -A3 -E "FATAL EXCEPTION" logcat.txt)"; then
   echo "::error::se.codebysimon.dicy hit a FATAL EXCEPTION" >&2
   grep -B2 -A40 -E "FATAL EXCEPTION" logcat.txt | head -300
   FATAL=1
-elif grep -qE "AndroidRuntime.*com\.dicy.*FATAL" logcat.txt; then
+elif grep -qE "AndroidRuntime.*se\.codebysimon\.dicy.*FATAL" logcat.txt; then
   echo "::error::se.codebysimon.dicy hit an AndroidRuntime FATAL" >&2
-  grep -B2 -A40 -E "AndroidRuntime.*com\.dicy" logcat.txt | head -300
+  grep -B2 -A40 -E "AndroidRuntime.*se\.codebysimon\.dicy" logcat.txt | head -300
   FATAL=1
 fi
 echo "$ENDGROUP"

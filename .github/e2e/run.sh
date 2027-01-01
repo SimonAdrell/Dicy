@@ -40,7 +40,8 @@ if ! kill -0 "$LOGCAT_PID" 2>/dev/null; then
   STATUS=1
 fi
 # Java crashes name the app on the line after, native ones as ">>> app <<<".
-if grep -A3 "FATAL EXCEPTION" logcat.txt | grep -q "se.codebysimon.dicy" || grep -q ">>> se.codebysimon.dicy <<<" logcat.txt; then
+# (No pipe into grep -q: with pipefail an early match can count as a failure.)
+if grep -q "se.codebysimon.dicy" <<< "$(grep -A3 "FATAL EXCEPTION" logcat.txt)" || grep -q ">>> se.codebysimon.dicy <<<" logcat.txt; then
   echo "::error::se.codebysimon.dicy crashed" | tee -a e2e.txt
   grep -A30 -E "FATAL EXCEPTION|>>> se.codebysimon.dicy <<<" logcat.txt | head -100
   STATUS=1
