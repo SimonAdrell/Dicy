@@ -102,6 +102,25 @@ debug builds add it in `android/app/src/debug/` and
 `android/app/src/debugOptimized/` so Metro works. If a release build crashes with a missing class, add a keep rule to
 `android/app/proguard-rules.pro`.
 
+## Google Play
+The app is published as `se.codebysimon.dicy` (Android and iOS). That id can
+never change after the first upload. The Kotlin package is still `com.dicy`.
+
+The **Google Play bundle** workflow (Actions tab, Run workflow, on `main`)
+builds `Dicy.aab` and signs it with the upload key. It needs two secrets in
+the GitHub environment `google-play`, which should only allow `main`:
+
+| Secret | Value |
+| --- | --- |
+| `DICY_UPLOAD_KEYSTORE` | The keystore file, base64 encoded |
+| `DICY_UPLOAD_PASSWORD` | Its password |
+
+The key in it must be called `dicy`:
+
+```
+keytool -genkeypair -keystore dicy-upload.jks -storetype PKCS12 -alias dicy -keyalg RSA -keysize 4096 -validity 10000
+```
+
 ## Splash Screen
 
 The app uses a native static splash screen that appears instantly at launch before React Native loads.

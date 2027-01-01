@@ -18,7 +18,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-APP = "com.dicy"
+APP = "se.codebysimon.dicy"
 SEEDED = "seeded.json"
 PICTURES = f"/data/media/0/Android/data/{APP}/files/Pictures"
 KEPT_PICTURE = "0f6c1b52-6d0e-4c53-9f0a-3f1f0c7b2a11.jpg"
@@ -122,7 +122,7 @@ def type_into(id, value):
 
 
 def start():
-    shell(f"am start -W -n {APP}/.MainActivity")
+    shell(f"am start -W -n {APP}/com.dicy.MainActivity")
 
 
 def restart():

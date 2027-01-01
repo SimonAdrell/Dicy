@@ -102,9 +102,11 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
+    // The Kotlin package. The id the app is installed and published under is
+    // applicationId, which can never change once it is on Google Play.
     namespace "com.dicy"
     defaultConfig {
-        applicationId "com.dicy"
+        applicationId "se.codebysimon.dicy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
