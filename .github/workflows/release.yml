@@ -200,4 +200,4 @@ jobs:
         env:
           PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
-        run: python3 -I .github/scripts/play-upload.py signed/Dicy.aab
+        run: python3 -I .github/scripts/play-upload.py

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Uploads a signed bundle to Google Play's internal test: play-upload.py <Dicy.aab>
+"""Uploads signed/Dicy.aab to Google Play's internal test.
 
 PLAY_ACCESS_TOKEN is a short-lived Google token. PLAY_RELEASE_STATUS is `draft`
 (also when empty) or `completed`. The app and the track are fixed on purpose:
@@ -9,11 +9,13 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = 'https://androidpublisher.googleapis.com'
 APP = 'androidpublisher/v3/applications/se.codebysimon.dicy/edits'
 TRACK = 'internal'
+BUNDLE = 'signed/Dicy.aab'
 
 
 class Failed(Exception):
@@ -43,7 +45,7 @@ def call(step, method, path, token, body=None, content_type='application/json', 
         raise Failed(f'{step} failed: {error}') from None
 
 
-def upload(bundle, token, status):
+def upload(token, status):
     status = status or 'draft'
     if status not in ('draft', 'completed'):
         raise Failed(f'PLAY_RELEASE_STATUS must be draft or completed, not "{status}"')
@@ -51,10 +53,10 @@ def upload(bundle, token, status):
         raise Failed('PLAY_ACCESS_TOKEN is missing')
 
     # Nothing changes on Google Play until the last call, the commit.
-    edit = call('Starting the edit', 'POST', APP, token, b'{}')['id']
-    with open(bundle, 'rb') as file:
+    edit = urllib.parse.quote(call('Starting the edit', 'POST', APP, token, b'{}')['id'], safe='')
+    with open(BUNDLE, 'rb') as file:
         version = call('Uploading the bundle', 'POST', f'upload/{APP}/{edit}/bundles?uploadType=media',
-                       token, file, 'application/octet-stream', os.path.getsize(bundle))['versionCode']
+                       token, file, 'application/octet-stream', os.path.getsize(BUNDLE))['versionCode']
     release = {'track': TRACK, 'releases': [{'status': status, 'versionCodes': [str(version)]}]}
     call('Choosing the track', 'PUT', f'{APP}/{edit}/tracks/{TRACK}', token, json.dumps(release).encode())
     call('Committing the edit', 'POST', f'{APP}/{edit}:commit', token, b'')
@@ -70,8 +72,7 @@ def summary(text):
 
 def main():
     try:
-        version, status = upload(sys.argv[1], os.environ.get('PLAY_ACCESS_TOKEN'),
-                                 os.environ.get('PLAY_RELEASE_STATUS'))
+        version, status = upload(os.environ.get('PLAY_ACCESS_TOKEN'), os.environ.get('PLAY_RELEASE_STATUS'))
     except Failed as error:
         # One line, so that no part of the message is read as a workflow command.
         text = ' '.join(str(error).split())
