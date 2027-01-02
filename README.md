@@ -106,8 +106,10 @@ debug builds add it in `android/app/src/debug/` and
 The app is published as `se.codebysimon.dicy` (Android and iOS). That id can
 never change after the first upload. The Kotlin package is still `com.dicy`.
 
-The **Google Play bundle** workflow (Actions tab, Run workflow, on `main`)
-builds `Dicy.aab` and signs it with the upload key. Set it up once, in this
+The **Google Play bundle** workflow builds `Dicy.aab` and signs it with the
+upload key. It starts when the Android app changes on `main`, or by hand
+(Actions tab, Run workflow, on `main`), and waits for approval before signing.
+A newer run replaces an older one that still waits. Set it up once, in this
 order:
 
 1. Make the key. `keytool` is in the `bin` folder of any JDK, or of `jbr` in
@@ -132,6 +134,28 @@ order:
    ```
    [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\dicy-upload.jks")) | Set-Clipboard
    ```
+
+### Upload to the internal test
+The workflow can also upload the signed bundle to the `internal` track. It can
+not reach any other track. The upload is skipped until the first two of these
+**repository variables** are set (Settings, Secrets and variables, Actions,
+Variables; not secrets, and not in the environment):
+
+| Variable | Value |
+| --- | --- |
+| `PLAY_WIF_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>` |
+| `PLAY_SERVICE_ACCOUNT` | Email of the service account that is invited in Play Console |
+| `PLAY_RELEASE_STATUS` | Optional: `draft` (default) or `completed` |
+
+There is no key file: Google trusts `release.yml` on `main` in this repository,
+so do not rename that file.
+
+- `draft`: the version is in Play Console, but testers get it only when you
+  roll it out there. Google allows nothing else until it has reviewed the app
+  ("Only releases with status draft may be created on draft app").
+- `completed`: testers get the version at once.
+
+If only the upload failed, fix the cause and choose "Re-run failed jobs".
 
 ## Splash Screen
 
