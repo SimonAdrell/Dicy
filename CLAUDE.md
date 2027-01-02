@@ -90,10 +90,14 @@ base branch's copy of the script.
 
 ## Google Play bundle
 
-`.github/workflows/release.yml` is started by hand on `main` and makes the
-signed bundle. `build` runs npm and Gradle code and must never get the upload
-key; `sign` has the key and must never run code from the repository's
-dependencies. Keep that split. Setup is in README.md. The app id is
+`.github/workflows/release.yml` runs when the Android app changes on `main`, or
+by hand. Simon approves each run before `sign`. It makes the signed bundle and
+uploads it to Google Play's `internal` track, never to another one; the upload
+is skipped until its repository variables are set. `build` runs npm and Gradle
+code and must never get the upload key or `id-token`; `sign` has the key and
+`upload` can sign in to Google: neither may ever run code from the repository's
+dependencies. Keep that split, and do not rename the file: Google accepts the
+sign-in only from it. Setup is in README.md. The app id is
 `se.codebysimon.dicy` and must never change; the Kotlin package is `com.dicy`.
 
 ## iOS smoke-test workflow (no Mac needed)
