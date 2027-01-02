@@ -103,7 +103,7 @@ jobs:
         with:
           name: bundle-not-for-upload
           path: android/app/build/outputs/bundle/release/app-release.aab
-          retention-days: 3
+          retention-days: 30 # The approval can come late.
 
   sign:
     name: Sign bundle
@@ -113,7 +113,7 @@ jobs:
     environment: google-play
     # A newer run replaces an older one that still waits for approval.
     concurrency:
-      group: play-sign
+      group: play-sign-${{ github.ref }}
       cancel-in-progress: true
     permissions:
       contents: read

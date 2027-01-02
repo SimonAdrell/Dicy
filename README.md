@@ -136,8 +136,12 @@ order:
    ```
 
 ### Upload to the internal test
-The workflow can also upload the signed bundle to the `internal` track. It can
-not reach any other track. The upload is skipped until the first two of these
+The workflow can also upload the signed bundle to the `internal` track. The
+script uses no other track. What really prevents a production release is the
+service account's rights in Play Console: give it only "View app information
+(read-only)" and "Release apps to testing tracks", for this app only.
+
+The upload is skipped until the first two of these
 **repository variables** are set (Settings, Secrets and variables, Actions,
 Variables; not secrets, and not in the environment):
 
@@ -155,7 +159,9 @@ so do not rename that file.
   ("Only releases with status draft may be created on draft app").
 - `completed`: testers get the version at once.
 
-If only the upload failed, fix the cause and choose "Re-run failed jobs".
+If only the upload failed, fix the cause and choose "Re-run failed jobs",
+but only on the newest run. If the summary says that the outcome is unknown,
+check Play Console first.
 
 ## Splash Screen
 
