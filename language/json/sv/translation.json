@@ -109,7 +109,11 @@
       "bonus": "Bonus",
       "note": "Gäller nya spel."
     },
-    "open": "Inställningar"
+    "open": "Inställningar",
+    "privacyPolicy": {
+      "open": "Integritetspolicy",
+      "close": "Stäng"
+    }
   },
   "camera": {
     "noPermissionTitle": "Kameraåtkomst behövs",

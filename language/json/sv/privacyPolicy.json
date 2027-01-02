@@ -1,0 +1,83 @@
+{
+  "title": "Integritetspolicy för Dicy",
+  "effective": "Gäller från 2 januari 2027. Appen Dicy (se.codebysimon.dicy) för Android ges ut av Simon Adrell.",
+  "summary": {
+    "label": "Kort sagt:",
+    "text": "Det du skriver in i Dicy sparas på din enhet. Appen har ingen internetåtkomst och skickar ingenting till oss eller någon annan."
+  },
+  "sections": [
+    {
+      "heading": "Vad som sparas på enheten",
+      "items": [
+        {
+          "text": "Namn på spelarna"
+        },
+        {
+          "text": "Bilder på spelarna, om du väljer att ta några"
+        },
+        {
+          "text": "Spelet som pågår, med poäng"
+        },
+        {
+          "text": "Inställningar för språk och bonus"
+        }
+      ],
+      "closing": [
+        "Uppgifterna används bara för att visa spelare och räkna poäng. Vi kan inte se dem."
+      ]
+    },
+    {
+      "heading": "Kameran",
+      "paragraphs": [
+        "Dicy använder kameran bara när du själv trycker för att ta en bild av en spelare. Det är frivilligt. Bilden tas med enhetens kameraapp och beskärs sedan i Dicy. Kameraappen kan ha egna inställningar för att spara bilder.",
+        "På Android 10 och äldre frågar appen också om åtkomst till lagring. Det behövs för att bilden ska kunna sparas tillfälligt. Dicy läser inte ditt bildgalleri.",
+        "Fråga gärna personen innan du tar en bild. För barn bör en vårdnadshavare säga ja."
+      ]
+    },
+    {
+      "heading": "Delning",
+      "paragraphs": [
+        "Appen samlar inte in och delar inga uppgifter. Den har inga konton, ingen reklam och inga verktyg för statistik eller spårning.",
+        "Google Play hanterar nedladdningen och kan ge oss sammanställd statistik, till exempel antal installationer och krascher. Det styrs av Googles integritetspolicy och innehåller inte det du skriver in i Dicy."
+      ]
+    },
+    {
+      "heading": "Säkerhet och säkerhetskopior",
+      "paragraphs": [
+        "Uppgifterna ligger i appens egna mappar på enheten. De skyddas av enhetens skärmlås och krypteras inte särskilt av appen. På Android 10 och äldre kan andra appar som har åtkomst till lagring läsa bildfilerna.",
+        "Säkerhetskopiering till Google är avstängd för Dicy. På vissa telefoner kan uppgifterna ändå följa med när du flyttar allt direkt till en ny telefon."
+      ]
+    },
+    {
+      "heading": "Hur länge uppgifterna sparas och hur du tar bort dem",
+      "paragraphs": [
+        "Uppgifterna finns kvar tills du tar bort dem."
+      ],
+      "items": [
+        {
+          "label": "En spelare:",
+          "text": "håll in spelaren i listan och välj Ta bort spelare. Namn, bild och poäng i pågående spel försvinner ur appen."
+        },
+        {
+          "label": "Bildfiler:",
+          "text": "originalbilden från kameran raderas nästa gång appen startas från början. Beskurna kopior av bilden kan ligga kvar i appens mappar även när spelaren är borttagen."
+        },
+        {
+          "label": "Allt, även kopiorna:",
+          "text": "rensa Dicys data under lagring i Androids inställningar, eller avinstallera appen."
+        }
+      ],
+      "closing": [
+        "Vi har inte det du skriver in i Dicy och kan därför inte lämna ut eller radera det åt dig."
+      ]
+    },
+    {
+      "heading": "Ändringar och kontakt",
+      "paragraphs": [
+        "Om policyn ändras publicerar vi den nya texten här med nytt datum.",
+        "Om du mejlar oss får vi din e-postadress och det du skriver."
+      ]
+    }
+  ],
+  "contact": "Frågor: {{email}}"
+}

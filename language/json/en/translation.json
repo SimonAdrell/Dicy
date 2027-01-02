@@ -109,7 +109,11 @@
       "bonus": "Bonus",
       "note": "Applies to new games."
     },
-    "open": "Settings"
+    "open": "Settings",
+    "privacyPolicy": {
+      "open": "Privacy policy",
+      "close": "Close"
+    }
   },
   "camera": {
     "noPermissionTitle": "Camera access needed",
