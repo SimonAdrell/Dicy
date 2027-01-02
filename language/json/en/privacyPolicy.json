@@ -1,0 +1,83 @@
+{
+  "title": "Privacy Policy for Dicy",
+  "effective": "Effective 2 January 2027. The Dicy app (se.codebysimon.dicy) for Android is published by Simon Adrell.",
+  "summary": {
+    "label": "In short:",
+    "text": "What you enter in Dicy is stored on your device. The app has no internet access and sends nothing to us or anyone else."
+  },
+  "sections": [
+    {
+      "heading": "What is stored on the device",
+      "items": [
+        {
+          "text": "Player names"
+        },
+        {
+          "text": "Player pictures, if you choose to take any"
+        },
+        {
+          "text": "The game in progress, with scores"
+        },
+        {
+          "text": "Language and bonus settings"
+        }
+      ],
+      "closing": [
+        "This is used only to show players and work out scores. We cannot see it."
+      ]
+    },
+    {
+      "heading": "The camera",
+      "paragraphs": [
+        "Dicy uses the camera only when you tap to take a picture of a player. This is optional. The picture is taken with the device's camera app and then cropped in Dicy. The camera app may have its own settings for saving pictures.",
+        "On Android 10 and older the app also asks for storage access. It is needed to save the picture temporarily. Dicy does not read your photo gallery.",
+        "Please ask people before you take their picture. For a child, ask a parent or guardian."
+      ]
+    },
+    {
+      "heading": "Sharing",
+      "paragraphs": [
+        "The app does not collect or share any data. It has no accounts, no ads and no analytics or tracking tools.",
+        "Google Play handles the download and may give us aggregated statistics, such as the number of installs and crashes. That is covered by Google's privacy policy and does not include what you enter in Dicy."
+      ]
+    },
+    {
+      "heading": "Security and backups",
+      "paragraphs": [
+        "The data is kept in the app's own folders on the device. It is protected by the device's screen lock and is not separately encrypted by the app. On Android 10 and older, other apps that have storage access can read the picture files.",
+        "Backup to Google is turned off for Dicy. On some phones the data may still be copied when you move everything directly to a new phone."
+      ]
+    },
+    {
+      "heading": "How long data is kept and how to delete it",
+      "paragraphs": [
+        "The data stays until you delete it."
+      ],
+      "items": [
+        {
+          "label": "One player:",
+          "text": "press and hold the player in the list and choose Delete. The name, picture and scores in the current game are removed from the app."
+        },
+        {
+          "label": "Picture files:",
+          "text": "the original camera picture is deleted the next time the app starts from scratch. Cropped copies may remain in the app's folders even after the player is deleted."
+        },
+        {
+          "label": "Everything, including the copies:",
+          "text": "clear Dicy's data under storage in Android settings, or uninstall the app."
+        }
+      ],
+      "closing": [
+        "We do not have what you enter in Dicy, so we cannot hand it out or delete it for you."
+      ]
+    },
+    {
+      "heading": "Changes and contact",
+      "paragraphs": [
+        "If this policy changes, we will publish the new text here with a new date.",
+        "If you email us, we receive your email address and what you write."
+      ]
+    }
+  ],
+  "contact": "Questions: {{email}}"
+}
